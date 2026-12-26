@@ -3,7 +3,7 @@
  */
 (function () {
     const GAMES = {
-        prince: { id: 'prince', name: 'Prince of the Sands', file: 'main.html', maxLevels: 5, type: 'levels' },
+        prince: { id: 'prince', name: 'Prince of the Sands', file: 'main.html', maxLevels: 10, type: 'levels' },
         snake: { id: 'snake', name: 'Desert Viper', file: 'game1-snake.html', type: 'score', presets: [100, 250, 500] },
         breakout: { id: 'breakout', name: 'Sapphire Breaker', file: 'game2-breakout.html', maxLevels: 3, type: 'levels' },
         flappy: { id: 'flappy', name: 'Sky Carpet', file: 'game3-flappy.html', type: 'score', presets: [10, 25, 50] }
