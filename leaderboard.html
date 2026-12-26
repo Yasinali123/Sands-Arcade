@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Leaderboard — Sands Arcade</title>
+    <link rel="stylesheet" href="assets/theme.css">
+</head>
+
+<body>
+    <header class="sa-nav">
+        <div class="sa-nav-inner">
+            <a class="sa-logo" href="index.html"><span class="sa-logo-mark"></span>Sands Arcade</a>
+            <nav class="sa-links">
+                <a href="index.html">Home</a>
+                <a href="multiplayer.html">Multiplayer</a>
+                <a class="active" href="leaderboard.html">Leaderboard</a>
+                <a href="profile.html">Profile</a>
+                <a href="auth.html">Account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="sa-container">
+        <div class="sa-header">
+            <div class="sa-kicker">Global Rankings</div>
+            <h1 class="sa-title">Leaderboard</h1>
+            <p class="sa-sub">Server-verified wins, best scores, and win rates across overall, weekly, monthly, and per-game boards.</p>
+        </div>
+
+        <div id="cfgAlert" class="sa-alert sa-alert-warn" style="display:none;">
+            Supabase is not configured yet. Showing your local guest best scores below until you connect a live Supabase project.
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:20px;">
+            <div class="sa-tabs" id="scopeTabs" style="margin:0;">
+                <button class="sa-tab active" data-scope="overall">Overall</button>
+                <button class="sa-tab" data-scope="weekly">Weekly</button>
+                <button class="sa-tab" data-scope="monthly">Monthly</button>
+            </div>
+            <select id="gameFilter" class="sa-select" style="width:auto;min-width:210px;">
+                <option value="">All Games</option>
+                <option value="prince">Prince of the Sands</option>
+                <option value="snake">Desert Viper</option>
+                <option value="breakout">Sapphire Breaker</option>
+                <option value="flappy">Sky Carpet</option>
+            </select>
+        </div>
+
+        <div class="sa-card">
+            <table class="sa-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Wins</th>
+                        <th>Best Score</th>
+                        <th>Win Rate</th>
+                    </tr>
+                </thead>
+                <tbody id="lbBody">
+                    <tr><td colspan="5" style="color:var(--muted);">Loading rankings…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script>
+        let scope = 'overall';
+        const gameFilter = document.getElementById('gameFilter');
+        const body = document.getElementById('lbBody');
+
+        async function load() {
+            const gameId = gameFilter.value || null;
+            if (!window.SandsClient.isConfigured) {
+                document.getElementById('cfgAlert').style.display = 'block';
+                const local = window.SandsStore.readAll();
+                const score = gameId ? (local[gameId]?.bestScore || 0) : Math.max(local.snake.bestScore, local.breakout.bestScore, local.flappy.bestScore);
+                body.innerHTML = `<tr>
+                    <td>#1</td>
+                    <td><strong>Guest (You — Local Only)</strong></td>
+                    <td>0</td>
+                    <td style="color:var(--amber);font-weight:700;">${score}</td>
+                    <td>—</td>
+                </tr>`;
+                return;
+            }
+
+            try {
+                const rows = await window.SandsAPI.getLeaderboard(scope, gameId, 50);
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No validated scores yet for this filter.</td></tr>';
+                    return;
+                }
+                body.innerHTML = rows.map(r => `<tr>
+                    <td>${Number(r.rank) === 1 ? '<span class="sa-badge sa-badge-amber">#1</span>' : '#' + r.rank}</td>
+                    <td><div style="display:flex;align-items:center;gap:10px;"><span class="sa-avatar">${(r.username || 'P').slice(0,2).toUpperCase()}</span><strong>${r.username}</strong></div></td>
+                    <td>${r.wins}</td>
+                    <td style="color:var(--amber);font-weight:700;">${r.best_score}</td>
+                    <td>${r.win_rate}%</td>
+                </tr>`).join('');
+            } catch (err) {
+                body.innerHTML = `<tr><td colspan="5" style="color:var(--crimson);">${err.message}</td></tr>`;
+            }
+        }
+
+        document.querySelectorAll('#scopeTabs .sa-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('#scopeTabs .sa-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                scope = tab.dataset.scope;
+                load();
+            });
+        });
+        gameFilter.addEventListener('change', load);
+        load();
+    </script>
+</body>
+
+</html>
+

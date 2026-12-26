@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="claude:search"
+        content="A side-scrolling platform adventure set in a desert palace. Run, leap, slash guards and cross crumbling ruins across five levels to reclaim a stolen sapphire. Works on phones and desktops.">
+    <title>Prince of the Sands</title>
+    <style>
+        :root {
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #0c0912;
+            color: #f3e6c8;
+            font-family: Georgia, "Times New Roman", serif;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 8px
+        }
+
+        #wrap {
+            position: relative;
+            width: 100%;
+            max-width: 960px
+        }
+
+        canvas {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+            box-shadow: 0 0 40px #000a
+        }
+
+        #ov {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(8, 5, 14, .9);
+            border-radius: 8px;
+            padding: 18px
+        }
+
+        #ov.hide {
+            display: none
+        }
+
+        #ov h1 {
+            font-size: clamp(24px, 5vw, 46px);
+            margin: 0 0 10px;
+            color: #f6c75b;
+            letter-spacing: 3px;
+            font-weight: normal
+        }
+
+        #ov p {
+            max-width: 560px;
+            line-height: 1.55;
+            margin: 4px 0 20px;
+            font-size: clamp(14px, 2.3vw, 18px)
+        }
+
+        .big {
+            font: inherit;
+            font-size: 20px;
+            color: #1a1408;
+            background: #f6c75b;
+            border: 0;
+            border-radius: 12px;
+            padding: 12px 30px;
+            cursor: pointer
+        }
+
+        #pad {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 960px
+        }
+
+        .g {
+            display: flex;
+            gap: 10px
+        }
+
+        .b {
+            font: inherit;
+            font-size: 22px;
+            color: #f3e6c8;
+            background: #241c33;
+            border: 2px solid #c9a24f;
+            border-radius: 14px;
+            width: 76px;
+            height: 62px;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        .b.on {
+            background: #c9a24f;
+            color: #1a1408
+        }
+    </style>
+</head>
+
+<body>
+    <div id="wrap">
+        <canvas id="c" width="960" height="480"></canvas>
+        <div id="ov">
+            <h1 id="ot">PRINCE OF THE SANDS</h1>
+            <p id="op"></p>
+            <button class="big" id="ob">Begin</button>
+        </div>
+    </div>
+    <div id="pad">
+        <div class="g"><button class="b" data-k="l">◀</button><button class="b" data-k="r">▶</button></div>
+        <div class="g"><button class="b" data-k="a">⚔</button><button class="b" data-k="j">▲</button></div>
+    </div>
+    <script>
+        const cv = document.getElementById('c'), g = cv.getContext('2d');
+        const TS = 32, CW = 960, CH = 480, PW = 18, PH = 28, GRAV = 1800, JV = -620, RUN = 170, MAXF = 900;
+
+        // Levels: s=solid [x,y,w,h,(crumble)], k=spikes [x1,y,x2], g=guards [x,y,(boss)], p=potions [x,y], e=exit, st=start (tile units)
+        const LV = [
+            {
+                n: 'The Gate of Ardashir', t: "The Vizier stole the Sultan’s Sapphire and fled into the city. The gate is shut. Find a way through before the sands run out.",
+                c: ['#ff9e5e', '#5b2c6f'], w: '#b9825a', d: '#7a4e33', tp: '#e8c08f',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 11, 2], [14, 13, 16, 2], [5, 10, 4, 1], [19, 10, 4, 1], [24, 11, 3, 1]],
+                k: [], g: [], p: [[7, 9]], e: [27, 11], st: [2, 13]
+            },
+            {
+                n: 'The Palace Gardens', t: "Guards patrol the fountains. Use your sword, Prince, or your legs.",
+                c: ['#7fd1ff', '#e8fbd0'], w: '#6fa77a', d: '#3d6b4a', tp: '#a6d98a',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 9, 2], [12, 13, 17, 2], [3, 10, 4, 1], [10, 11, 3, 1], [16, 9, 4, 1], [22, 6, 5, 1]],
+                k: [], g: [[5, 11, 0], [18, 11, 0]], p: [[17, 8]], e: [25, 4], st: [2, 13]
+            },
+            {
+                n: 'The Crumbling Sands', t: "The old ruins are unstable. Step lightly, or fall onto the spikes below.",
+                c: ['#ffd27a', '#f48c5e'], w: '#d9a466', d: '#9a6a3a', tp: '#f2cd8c',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 4, 2], [26, 13, 3, 2], [5, 11, 2, 1, 1], [9, 10, 2, 1, 1], [13, 9, 2, 1, 1], [17, 10, 2, 1, 1], [21, 11, 2, 1, 1]],
+                k: [[4, 14, 25]], g: [[17, 8, 0]], p: [[14, 7]], e: [27, 11], st: [2, 13]
+            },
+            {
+                n: 'The Spire of Winds', t: "Climb the tower. The watchmen wait at every ledge.",
+                c: ['#8aa6d6', '#2c3e6b'], w: '#8f8fa8', d: '#55556d', tp: '#c2c2d6',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 10, 2], [13, 13, 17, 2], [4, 10, 3, 1], [7, 7, 3, 1], [10, 10, 3, 1], [16, 10, 3, 1], [19, 7, 3, 1], [22, 4, 3, 1]],
+                k: [[15, 12, 16]], g: [[5, 9, 0], [21, 11, 0]], p: [[5, 8], [20, 6]], e: [23, 2], st: [2, 13]
+            },
+            {
+                n: 'The Throne of Shadows', t: "The Vizier himself waits above. Defeat every guard to open the gate.",
+                c: ['#3a1d4d', '#0d0716'], w: '#5a3f6e', d: '#2e1f3d', tp: '#8a6aa8',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 11, 2], [14, 13, 15, 2], [3, 10, 4, 1], [9, 10, 3, 1], [15, 10, 3, 1], [20, 8, 3, 1], [24, 6, 4, 1]],
+                k: [], g: [[5, 9, 0], [17, 8, 0], [26, 4, 1]], p: [[10, 8], [22, 6]], e: [28, 11], st: [2, 13]
+            }
+        ];
+
+        const PC = { body: '#f4efe0', legs: '#2c3b68', hat: '#c8322f', sash: '#c8322f', blade: '#dfe6ef' };
+        const GC = { body: '#6b1e1e', legs: '#23191c', hat: '#1d1d22', sash: '#d4a22e', blade: '#cfd6e0' };
+        const BC = { body: '#3b1f5a', legs: '#1b1030', hat: '#e0b030', sash: '#e0b030', blade: '#f0d070' };
+        const KM = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'a', KeyX: 'a', KeyK: 'a', KeyJ: 'a' };
+
+        let L = 0, S = 'title', P, SO = [], GU = [], SP = [], PO = [], EX, PT = [], intro = 0, shake = 0, flash = 0, clock = 0, lvlT = 0;
+        const inp = { l: 0, r: 0, jq: 0, aq: 0 };
+        const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const floorAt = (x, y) => SO.some(s => !s.gone && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
+        const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+        function burst(x, y, c, n) { for (let i = 0; i < n; i++)PT.push({ x, y, vx: rnd(-160, 160), vy: rnd(-240, 40), life: rnd(.4, .9), c }); }
+        function sh(a) { shake = Math.max(shake, a); }
+
+        function mv(e, dx, dy) {
+            let on = false;
+            if (dx) { e.x += dx; for (const s of SO) { if (s.gone || !hit(e, s)) continue; if (dx > 0) e.x = s.x - e.w; else e.x = s.x + s.w; } }
+            if (dy) { e.y += dy; for (const s of SO) { if (s.gone || !hit(e, s)) continue; if (dy > 0) { e.y = s.y - e.h; on = true; } else e.y = s.y + s.h; e.vy = 0; } }
+            return on;
+        }
+
+        function load(i) {
+            L = i; const d = LV[i];
+            SO = d.s.map(r => ({ x: r[0] * TS, y: r[1] * TS, w: r[2] * TS, h: r[3] * TS, c: !!r[4], tm: 0, gone: false, rt: 0 }));
+            SP = d.k.map(r => ({ x: r[0] * TS, y: r[1] * TS, w: (r[2] - r[0] + 1) * TS, h: TS }));
+            GU = d.g.map(r => ({ x: r[0] * TS, y: r[1] * TS, w: r[2] ? 28 : 20, h: r[2] ? 36 : 30, vx: 0, vy: 0, dir: -1, hp: r[2] ? 3 : 1, boss: !!r[2], cd: 1, atk: 0, struck: false, hit: 0, dead: false, fade: 1, an: 0, on: false }));
+            PO = d.p.map(r => ({ x: r[0] * TS + TS / 2, y: r[1] * TS + TS / 2, got: false }));
+            EX = { x: d.e[0] * TS, y: d.e[1] * TS, w: TS, h: TS * 2 };
+            P = { x: d.st[0] * TS + 7, y: d.st[1] * TS - PH, w: PW, h: PH, vx: 0, vy: 0, on: false, face: 1, hp: 3, inv: 0, atk: 0, cd: 0, jb: 0, ct: 0, kb: 0, an: 0, dead: 0 };
+            for (let y = P.y; y < CH && !SO.some(s => !s.gone && hit({ x: P.x, y: y + 1, w: PW, h: PH }, s)); y++)P.y = y + 1;
+            P.on = true; P.vy = 0;
+            inp.jq = 0; inp.aq = 0;
+            PT = []; intro = 3; lvlT = 0; shake = 0; flash = 0; S = 'play';
+        }
+
+        function ov(t, p, b) {
+            document.getElementById('ot').textContent = t;
+            document.getElementById('op').textContent = p;
+            document.getElementById('ob').textContent = b;
+            document.getElementById('ov').classList.remove('hide');
+        }
+
+        function press(k, v) {
+            if (v && S === 'play' && intro > 0) { intro = 0; return; }
+            if (k === 'l' || k === 'r') inp[k] = v ? 1 : 0;
+            else if (v) { if (k === 'j') inp.jq = 1; else inp.aq = 1; }
+        }
+        addEventListener('keydown', e => {
+            if ((S === 'title' || S === 'win') && (e.code === 'Enter' || e.code === 'Space')) {
+                e.preventDefault();
+                document.getElementById('ob').click();
+                return;
+            }
+            if (e.code === 'KeyR' && S === 'play') { load(L); return; }
+            if (S === 'play' && intro > 0 && !e.repeat) {
+                e.preventDefault();
+                intro = 0;
+                return;
+            }
+            const k = KM[e.code]; if (!k) return;
+            e.preventDefault(); if (!e.repeat) press(k, 1);
+        });
+        addEventListener('keyup', e => { const k = KM[e.code]; if (k) press(k, 0); });
+        document.querySelectorAll('.b').forEach(b => {
+            const k = b.dataset.k;
+            b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); press(k, 1); });
+            const up = e => { e.preventDefault(); b.classList.remove('on'); press(k, 0); };
+            b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+        });
+        cv.addEventListener('pointerdown', () => { if (S === 'play') intro = 0; });
+        document.getElementById('ob').onclick = () => { document.getElementById('ov').classList.add('hide'); load(0); };
+
+        function die() {
+            if (P.dead > 0) return;
+            P.hp = 0; P.dead = 1.4; flash = 1; sh(.3); burst(P.x + PW / 2, P.y + PH / 2, '#ffd27a', 26);
+        }
+        function hurt(n, fx) {
+            if (P.inv > 0 || P.dead > 0) return;
+            P.hp -= n; P.inv = 1.1; P.kb = .25; P.vx = P.x + PW / 2 < fx ? -210 : 210; P.vy = -260; P.on = false;
+            sh(.25); burst(P.x + PW / 2, P.y + PH / 2, '#ff4a3a', 16);
+            if (P.hp <= 0) die();
+        }
+
+        function gu(q, dt) {
+            if (q.dead) { q.fade -= dt * 1.2; return; }
+            q.hit -= dt; q.cd -= dt;
+            const dx = P.x + PW / 2 - (q.x + q.w / 2), dy = P.y + PH / 2 - (q.y + q.h / 2);
+            const chase = P.dead <= 0 && Math.abs(dx) < 230 && Math.abs(dy) < 70;
+            if (chase && q.atk <= 0) q.dir = dx > 0 ? 1 : -1;
+            const near = Math.abs(dx) < q.w / 2 + PW / 2 + 14 && Math.abs(dy) < 45;
+            if (q.atk <= 0 && q.cd <= 0 && near && P.dead <= 0) { q.atk = .45; q.struck = false; q.cd = q.boss ? 1.1 : 1.6; }
+            if (q.atk > 0) {
+                q.atk -= dt;
+                if (q.atk <= .12 && !q.struck) { q.struck = true; if (near) hurt(1, q.x + q.w / 2); }
+            }
+            const spd = q.atk > 0 ? 0 : (chase ? (q.boss ? 125 : 110) : 55);
+            q.an += dt * (spd > 0 && q.on ? 10 : 0);
+            let vx = q.dir * spd;
+            if (q.on && vx && !floorAt(q.dir > 0 ? q.x + q.w + 3 : q.x - 3, q.y + q.h + 4)) {
+                if (chase) vx = 0; else { q.dir *= -1; vx = -vx; }
+            }
+            const bx = q.x;
+            mv(q, vx * dt, 0);
+            if (!chase && spd > 0 && q.on && Math.abs(q.x - bx) < .01) q.dir *= -1;
+            q.vy = Math.min(MAXF, q.vy + GRAV * dt);
+            q.on = mv(q, 0, q.vy * dt);
+            // Guards killed by spikes or falling out of bounds so exit gate can't soft-lock
+            if (q.y > CH || SP.some(s => hit({ x: q.x + 2, y: q.y + 4, w: q.w - 4, h: q.h - 4 }, s))) {
+                q.hp = 0; q.dead = true; burst(q.x + q.w / 2, q.y + q.h / 2, '#ff6a3a', 20);
+            }
+        }
+
+        function step(dt) {
+            clock += dt;
+            if (intro > 0) { intro -= dt; return; }
+            lvlT += dt;
+            if (P.dead > 0) { P.dead -= dt; if (P.dead <= 0) load(L); return; }
+
+            const ax = inp.r - inp.l;
+            if (ax) P.face = ax;
+            if (P.kb > 0) P.kb -= dt; else P.vx = ax * RUN;
+            if (inp.jq) { P.jb = .12; inp.jq = 0; } else P.jb -= dt;
+            P.ct = P.on ? .08 : P.ct - dt;
+            if (P.jb > 0 && P.ct > 0) { P.vy = JV; P.jb = 0; P.ct = 0; P.on = false; }
+            if (inp.aq) { inp.aq = 0; if (P.cd <= 0) { P.atk = .22; P.cd = .3; } }
+            P.cd -= dt; P.atk -= dt; P.inv -= dt;
+            P.an += dt * (P.on && ax ? 11 : 0);
+            P.vy = Math.min(MAXF, P.vy + GRAV * dt);
+            mv(P, P.vx * dt, 0);
+            P.on = mv(P, 0, P.vy * dt);
+            if (P.y > CH) { die(); return; }
+
+            // crumbling ledges
+            for (const s of SO) {
+                if (!s.c) continue;
+                if (s.gone) { s.rt -= dt; if (s.rt <= 0) { s.gone = false; s.tm = 0; } }
+                else if (P.on && Math.abs(P.y + PH - s.y) < 1.5 && P.x + PW > s.x && P.x < s.x + s.w) {
+                    s.tm += dt;
+                    if (s.tm > .45) { s.gone = true; s.rt = 2.4; sh(.08); burst(s.x + s.w / 2, s.y, '#c9a46b', 10); }
+                } else s.tm = Math.max(0, s.tm - dt * 2);
+            }
+
+            // sword
+            if (P.atk > 0 && P.atk < .16) {
+                const box = { x: P.face > 0 ? P.x + PW : P.x - 30, y: P.y + 4, w: 30, h: PH - 8 };
+                for (const q of GU) {
+                    if (q.dead || q.hit > 0 || !hit(box, q)) continue;
+                    q.hit = .35; q.hp--; mv(q, P.face * 16, 0); q.vy = -200;
+                    q.atk = 0; q.struck = false; q.cd = Math.max(q.cd, .45); sh(.1);
+                    burst(q.x + q.w / 2, q.y + q.h / 3, '#ffd27a', 10);
+                    if (q.hp <= 0) { q.dead = true; burst(q.x + q.w / 2, q.y + q.h / 2, '#ff6a3a', 24); }
+                }
+            }
+
+            for (const p of PO) if (!p.got && Math.hypot(P.x + PW / 2 - p.x, P.y + PH / 2 - p.y) < 26) {
+                p.got = true; P.hp = Math.min(3, P.hp + 1); burst(p.x, p.y, '#ff5577', 14);
+            }
+            for (const s of SP) if (hit({ x: P.x + 3, y: P.y + 6, w: PW - 6, h: PH - 6 }, s)) { die(); return; }
+
+            for (const q of GU) gu(q, dt);
+
+            if (GU.every(q => q.dead) && hit(P, EX)) {
+                const clearedLevel = L + 1;
+                window.SandsStore?.recordGameResult('prince', { levelCompleted: clearedLevel, durationMs: Math.round(lvlT * 1000) });
+                window.SandsMP?.reportProgress({ levelsCompleted: clearedLevel, currentLevel: Math.min(5, clearedLevel + 1), progressValue: clearedLevel });
+                if (L + 1 < LV.length) load(L + 1);
+                else {
+                    S = 'win';
+                    window.SandsStore?.recordGameResult('prince', { gameFinished: true, levelCompleted: clearedLevel, score: clearedLevel * 100 });
+                    window.SandsMP?.reportFinish({ score: clearedLevel * 100, levelsCompleted: clearedLevel });
+                    ov('The Sapphire is Yours!', "You escaped the palace and returned the Sultan’s jewel. Your legend will be sung across the sands.", 'Play again');
+                }
+            }
+        }
+
+        function fig(x, y, w, h, f, an, air, atk, c) {
+            const cx = x + w / 2, sw = air ? 0 : Math.sin(an) * 5;
+            g.fillStyle = c.legs;
+            const lx = air ? cx - 6 : cx - 6 + sw, rx = air ? cx + 1 : cx + 1 - sw;
+            g.fillRect(lx, y + h - 12, 5, 12); g.fillRect(rx, y + h - 12, 5, 12);
+            g.fillStyle = c.body; g.fillRect(x + 2, y + h * .34, w - 4, h * .4);
+            g.fillStyle = c.sash; g.fillRect(x + 2, y + h * .58, w - 4, 3);
+            g.fillStyle = '#e8b98a'; g.beginPath(); g.arc(cx, y + 7, 5.5, 0, 7); g.fill();
+            g.fillStyle = c.hat; g.fillRect(cx - 6, y + 2, 12, 5);
+            g.fillStyle = '#1a1410'; g.fillRect(cx + f * 2 - 1, y + 6, 2, 2);
+            const ay = y + h * .38;
+            g.fillStyle = c.body;
+            if (atk) {
+                g.fillRect(f > 0 ? cx : cx - 12, ay, 12, 3);
+                g.fillStyle = c.blade; g.fillRect(f > 0 ? cx + 10 : cx - 26, ay - 2, 16, 3);
+            } else {
+                g.fillRect(cx + f * 4 - 2, ay, 4, 10);
+                g.fillStyle = c.blade; g.fillRect(cx + f * 5 - 1, ay + 6, 2, 12);
+            }
+        }
+
+        function drawSolid(s, d) {
+            const ox = s.c && s.tm > 0 ? rnd(-1, 1) * s.tm * 6 : 0;
+            for (let x = s.x; x < s.x + s.w; x += TS)for (let y = s.y; y < s.y + s.h; y += TS) {
+                const X = x + ox, Y = y;
+                if (s.c) {
+                    g.fillStyle = '#e0b878'; g.fillRect(X, Y, TS, TS);
+                    g.fillStyle = d.d; g.fillRect(X + 10, Y + 4, 2, TS - 8); g.fillRect(X + 20, Y + 10, 6, 2);
+                    g.fillRect(X, Y + TS - 3, TS, 3);
+                    g.fillStyle = d.tp; g.fillRect(X, Y, TS, 4);
+                    continue;
+                }
+                g.fillStyle = d.w; g.fillRect(X, Y, TS, TS);
+                g.fillStyle = d.d;
+                g.fillRect(X, Y + 10, TS, 1); g.fillRect(X, Y + 21, TS, 1);
+                g.fillRect(X + 8, Y, 1, 10); g.fillRect(X + 22, Y + 10, 1, 11); g.fillRect(X + 14, Y + 21, 1, 11);
+                g.fillRect(X, Y + TS - 3, TS, 3);
+                g.fillStyle = d.tp; g.fillRect(X, Y, TS, 5);
+            }
+        }
+
+        function wrapT(t, x, y, mw, lh) {
+            const ws = t.split(' '); let ln = '';
+            for (const w of ws) {
+                const tt = ln ? ln + ' ' + w : w;
+                if (g.measureText(tt).width > mw) { g.fillText(ln, x, y); y += lh; ln = w; } else ln = tt;
+            }
+            g.fillText(ln, x, y);
+        }
+
+        function draw() {
+            const d = LV[L];
+            g.save();
+            if (shake > 0) g.translate(rnd(-shake, shake) * 18, rnd(-shake, shake) * 18);
+            const gr = g.createLinearGradient(0, 0, 0, CH);
+            gr.addColorStop(0, d.c[0]); gr.addColorStop(1, d.c[1]);
+            g.fillStyle = gr; g.fillRect(-20, -20, CW + 40, CH + 40);
+            if (L === 4) {
+                g.fillStyle = '#fff';
+                for (let i = 0; i < 40; i++) { g.globalAlpha = .35 + .35 * Math.sin(clock * 2 + i); g.fillRect((i * 137) % CW, (i * 71) % 220, 2, 2); }
+                g.globalAlpha = 1;
+            }
+            g.fillStyle = 'rgba(0,0,0,.14)';
+            for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(i * 230 + 60, CH, 120, Math.PI, 0); g.fill(); }
+
+            for (const s of SO) if (!s.gone) drawSolid(s, d);
+
+            g.fillStyle = '#d8d8e0';
+            for (const s of SP) for (let x = s.x; x < s.x + s.w; x += TS / 2) {
+                g.beginPath(); g.moveTo(x, s.y + s.h); g.lineTo(x + TS / 4, s.y + 4); g.lineTo(x + TS / 2, s.y + s.h); g.fill();
+            }
+
+            // exit gate
+            const open = GU.every(q => q.dead);
+            if (open) { g.fillStyle = 'rgba(255,220,120,' + (.25 + .15 * Math.sin(clock * 4)) + ')'; g.fillRect(EX.x - 6, EX.y - 6, TS + 12, EX.h + 12); }
+            g.fillStyle = open ? '#ffd66b' : '#3f3228';
+            g.beginPath(); g.moveTo(EX.x + 2, EX.y + EX.h); g.lineTo(EX.x + 2, EX.y + TS);
+            g.arc(EX.x + TS / 2, EX.y + TS, TS / 2 - 2, Math.PI, 0); g.lineTo(EX.x + TS - 2, EX.y + EX.h); g.fill();
+
+            for (const p of PO) if (!p.got) {
+                const b = Math.sin(clock * 4 + p.x) * 2;
+                g.fillStyle = 'rgba(255,80,110,.25)'; g.beginPath(); g.arc(p.x, p.y + b, 12, 0, 7); g.fill();
+                g.fillStyle = '#ff4f74'; g.beginPath(); g.arc(p.x, p.y + b + 2, 6, 0, 7); g.fill();
+                g.fillStyle = '#f3e6c8'; g.fillRect(p.x - 1, p.y + b - 8, 2, 4);
+            }
+
+            for (const q of GU) {
+                if (q.dead && q.fade <= 0) continue;
+                g.globalAlpha = q.dead ? Math.max(0, q.fade) : (q.hit > 0 && Math.floor(q.hit * 24) % 2 ? .55 : 1);
+                fig(q.x, q.y, q.w, q.h, q.dir, q.an, !q.on, q.atk > 0, q.boss ? BC : GC);
+                if (q.boss && !q.dead) {
+                    g.fillStyle = '#000'; g.fillRect(q.x - 4, q.y - 10, q.w + 8, 5);
+                    g.fillStyle = '#e33'; g.fillRect(q.x - 4, q.y - 10, (q.w + 8) * q.hp / 3, 5);
+                }
+                g.globalAlpha = 1;
+            }
+
+            if (P.dead <= 0 && !(P.inv > 0 && Math.floor(P.inv * 14) % 2))
+                fig(P.x, P.y, PW, PH, P.face, P.an, !P.on, P.atk > 0, PC);
+
+            for (const p of PT) {
+                g.globalAlpha = Math.max(0, Math.min(1, p.life * 2)); g.fillStyle = p.c; g.fillRect(p.x, p.y, 3, 3);
+            }
+            g.globalAlpha = 1;
+
+            if (flash > 0) { g.fillStyle = 'rgba(160,0,0,' + (flash * .35) + ')'; g.fillRect(-20, -20, CW + 40, CH + 40); }
+            g.restore();
+
+            // HUD
+            if (S === 'play') {
+                g.textAlign = 'left'; g.font = '26px Georgia';
+                for (let i = 0; i < 3; i++) { g.fillStyle = i < P.hp ? '#ff4a5a' : '#3a2a30'; g.fillText('♥', 18 + i * 26, 36); }
+                g.textAlign = 'center'; g.font = '18px Georgia'; g.fillStyle = '#f6c75b';
+                g.fillText(d.n, CW / 2, 30);
+                g.textAlign = 'right'; g.fillStyle = '#f3e6c8';
+                const alive = GU.filter(q => !q.dead).length;
+                g.fillText('Guards ' + alive + '  ·  ' + fmt(lvlT), CW - 18, 30);
+                if (P.dead > 0) {
+                    g.textAlign = 'center'; g.font = '30px Georgia'; g.fillStyle = '#f3e6c8';
+                    g.fillText('The Prince has fallen…', CW / 2, CH / 2);
+                }
+                if (intro > 0) {
+                    const a = Math.min(1, intro * 2);
+                    g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(0, CH * .22, CW, CH * .56);
+                    g.textAlign = 'center'; g.fillStyle = '#f6c75b'; g.font = '30px Georgia';
+                    g.fillText('Level ' + (L + 1) + ': ' + d.n, CW / 2, CH * .22 + 62);
+                    g.fillStyle = '#f3e6c8'; g.font = '19px Georgia';
+                    wrapT(d.t, CW / 2, CH * .22 + 118, 640, 28);
+                    g.font = '14px Georgia'; g.fillStyle = '#b9a88a';
+                    g.fillText('(press any key or tap to skip)', CW / 2, CH * .22 + CH * .56 - 24);
+                    g.globalAlpha = 1;
+                }
+            }
+        }
+
+        let last = performance.now();
+        function frame(now) {
+            const dt = Math.min(.033, (now - last) / 1000); last = now;
+            if (S === 'play') step(dt);
+            for (const p of PT) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= dt; }
+            PT = PT.filter(p => p.life > 0);
+            shake = Math.max(0, shake - dt * 1.6); flash = Math.max(0, flash - dt * 1.5);
+            draw();
+            requestAnimationFrame(frame);
+        }
+
+        load(0);
+        S = 'title';
+        ov('PRINCE OF THE SANDS', "Five palace levels of running, leaping and sword fights. Reclaim the Sultan’s Sapphire before the sands claim you. Keys: arrows or A/D to move, Space or W to jump, X or K to strike, R to restart the level. On a phone, use the buttons below.", 'Begin');
+        requestAnimationFrame(frame);
+    </script>
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script src="assets/mp-bridge.js"></script>
+</body>
+
+</html>

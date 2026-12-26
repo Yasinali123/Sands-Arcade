@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Sky Carpet</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #0c0912;
+            color: #f3e6c8;
+            font-family: Georgia, "Times New Roman", serif;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 8px;
+        }
+
+        #top {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+        }
+
+        #top a {
+            color: #f6c75b;
+            background: #1b1526;
+            border: 1px solid #c9a24f66;
+            border-radius: 8px;
+            padding: 5px 10px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        #wrap {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        canvas {
+            width: 100%;
+            display: block;
+            border-radius: 10px;
+            border: 2px solid #c9a24f88;
+            box-shadow: 0 0 36px #000b;
+        }
+
+        #ov {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(8, 5, 14, 0.78);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        #ov.hide {
+            display: none;
+        }
+
+        #ov h1 {
+            margin: 0 0 8px;
+            color: #f6c75b;
+            font-size: clamp(28px, 6vw, 42px);
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+
+        #ov p {
+            max-width: 340px;
+            line-height: 1.5;
+            margin: 4px 0 18px;
+            font-size: clamp(14px, 2.8vw, 17px);
+            color: #e6d6b5;
+        }
+
+        .big {
+            font: inherit;
+            font-size: 19px;
+            color: #1a1408;
+            background: #f6c75b;
+            border: 0;
+            border-radius: 12px;
+            padding: 11px 28px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="top">
+        <a href="index.html">← Hub</a>
+        <div id="hud">Score: 0 · Gems: 0</div>
+        <div id="bestHud">Best: 0</div>
+    </div>
+    <div id="wrap">
+        <canvas id="c" width="480" height="600"></canvas>
+        <div id="ov">
+            <h1 id="ot">SKY CARPET</h1>
+            <p id="op">Soar between desert palace towers on your magic carpet and collect glowing sapphires. Tap, click, or press Space / Up to lift.</p>
+            <button class="big" id="ob">Fly</button>
+        </div>
+    </div>
+
+    <script>
+        const cv = document.getElementById('c');
+        const g = cv.getContext('2d');
+        const W = cv.width, H = cv.height;
+        const BEST_KEY = 'sky_carpet_best_v1';
+
+        const GRAV = 1150, FLAP = -370, PIPE_W = 68, GAP = 160;
+
+        let state = 'title'; // title | play | over
+        let score = 0, gems = 0, best = Number(localStorage.getItem(BEST_KEY) || 0);
+        let player = { x: 120, y: H * 0.45, vy: 0, w: 42, h: 18 };
+        let pipes = [], pickups = [], particles = [];
+        let spawnT = 0, clock = 0, scroll = 0, last = performance.now();
+
+        const hud = document.getElementById('hud');
+        const bestHud = document.getElementById('bestHud');
+        const ov = document.getElementById('ov');
+        const ot = document.getElementById('ot');
+        const op = document.getElementById('op');
+        const ob = document.getElementById('ob');
+
+        function updateHud() {
+            hud.textContent = `Score: ${score} · Gems: ${gems}`;
+            bestHud.textContent = `Best: ${best}`;
+        }
+
+        function burst(x, y, color, n = 12) {
+            for (let i = 0; i < n; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 50 + Math.random() * 170;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp,
+                    life: 0.35 + Math.random() * 0.4,
+                    color
+                });
+            }
+        }
+
+        function start() {
+            state = 'play';
+            score = 0;
+            gems = 0;
+            pipes = [];
+            pickups = [];
+            particles = [];
+            spawnT = 1.2;
+            player = { x: 120, y: H * 0.45, vy: -220, w: 42, h: 18 };
+            updateHud();
+            ov.classList.add('hide');
+        }
+
+        function gameOver() {
+            if (state === 'over') return;
+            state = 'over';
+            if (score > best) {
+                best = score;
+                localStorage.setItem(BEST_KEY, String(best));
+            }
+            updateHud();
+            window.SandsStore?.recordGameResult('flappy', { score, distance: Math.round(scroll), gameFinished: true });
+            burst(player.x + player.w / 2, player.y + player.h / 2, '#ff6b81', 22);
+            ot.textContent = 'CRASHED';
+            op.textContent = `Score: ${score} · Gems: ${gems} · Best: ${best}.`;
+            ob.textContent = 'Fly Again';
+            ov.classList.remove('hide');
+        }
+
+        function flap() {
+            if (state === 'play') {
+                player.vy = FLAP;
+                burst(player.x + 6, player.y + player.h, '#f6c75b', 5);
+            } else if (state === 'title' || state === 'over') {
+                start();
+            }
+        }
+
+        ob.onclick = start;
+        cv.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+        addEventListener('keydown', e => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                if (!e.repeat) flap();
+            }
+        });
+
+        function spawnPipe() {
+            const minTop = 70, maxTop = H - 100 - GAP - 40;
+            const topH = minTop + Math.random() * (maxTop - minTop);
+            pipes.push({ x: W + 20, topH, scored: false });
+            if (Math.random() < 0.7) {
+                pickups.push({ x: W + 20 + PIPE_W / 2, y: topH + GAP / 2, got: false });
+            }
+        }
+
+        function step(dt) {
+            const speed = Math.min(270, 175 + score * 2.5);
+            scroll += speed * dt;
+
+            player.vy += GRAV * dt;
+            player.y += player.vy * dt;
+
+            if (player.y < 0) { player.y = 0; player.vy = 0; }
+            if (player.y + player.h > H - 48) { gameOver(); return; }
+
+            spawnT -= dt;
+            if (spawnT <= 0) {
+                spawnPipe();
+                spawnT = Math.max(1.25, 1.8 - score * 0.015);
+            }
+
+            const px = player.x + 4, py = player.y + 3, pw = player.w - 8, ph = player.h - 6;
+
+            for (const p of pipes) {
+                p.x -= speed * dt;
+                if (!p.scored && p.x + PIPE_W < player.x) {
+                    p.scored = true;
+                    score++;
+                    if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
+                    updateHud();
+                    window.SandsStore?.recordGameResult('flappy', { score, distance: Math.round(scroll) });
+                    window.SandsMP?.reportProgress({ score, progressValue: score });
+                }
+                if (px + pw > p.x && px < p.x + PIPE_W) {
+                    if (py < p.topH || py + ph > p.topH + GAP) {
+                        gameOver();
+                        return;
+                    }
+                }
+            }
+            pipes = pipes.filter(p => p.x + PIPE_W > -20);
+
+            for (const gem of pickups) {
+                gem.x -= speed * dt;
+                if (!gem.got && Math.hypot((player.x + player.w / 2) - gem.x, (player.y + player.h / 2) - gem.y) < 26) {
+                    gem.got = true;
+                    gems++;
+                    score += 2;
+                    if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
+                    updateHud();
+                    burst(gem.x, gem.y, '#7cc6ff', 14);
+                }
+            }
+            pickups = pickups.filter(gem => !gem.got && gem.x > -20);
+        }
+
+        function draw() {
+            // Twilight sky
+            const gr = g.createLinearGradient(0, 0, 0, H);
+            gr.addColorStop(0, '#1f163b');
+            gr.addColorStop(0.55, '#6a2c70');
+            gr.addColorStop(1, '#f08a5d');
+            g.fillStyle = gr;
+            g.fillRect(0, 0, W, H);
+
+            // Stars
+            g.fillStyle = '#fff';
+            for (let i = 0; i < 36; i++) {
+                g.globalAlpha = 0.3 + 0.4 * Math.sin(clock * 2.5 + i);
+                g.fillRect((i * 131) % W, (i * 59) % 260, 2, 2);
+            }
+            g.globalAlpha = 1;
+
+            // Moon
+            g.fillStyle = '#fce59d';
+            g.beginPath(); g.arc(380, 95, 36, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#2d1c47';
+            g.beginPath(); g.arc(394, 88, 32, 0, Math.PI * 2); g.fill();
+
+            // Distant dunes
+            g.fillStyle = 'rgba(42, 21, 56, 0.55)';
+            g.beginPath();
+            g.moveTo(0, H);
+            for (let x = 0; x <= W; x += 20) {
+                const y = H - 105 + Math.sin((x + scroll * 0.2) * 0.015) * 18;
+                g.lineTo(x, y);
+            }
+            g.lineTo(W, H);
+            g.fill();
+
+            // Pipes (Palace pillars)
+            for (const p of pipes) {
+                const botY = p.topH + GAP;
+                g.fillStyle = '#3b2449';
+                g.fillRect(p.x, 0, PIPE_W, p.topH);
+                g.fillRect(p.x, botY, PIPE_W, H - botY);
+                g.fillStyle = '#c9a24f';
+                g.fillRect(p.x - 4, p.topH - 16, PIPE_W + 8, 16);
+                g.fillRect(p.x - 4, botY, PIPE_W + 8, 16);
+                g.fillStyle = 'rgba(255,255,255,0.08)';
+                g.fillRect(p.x + 8, 0, 8, p.topH - 16);
+                g.fillRect(p.x + 8, botY + 16, 8, H - botY - 16);
+            }
+
+            // Gems
+            for (const gem of pickups) {
+                const bob = Math.sin(clock * 5 + gem.x * 0.05) * 4;
+                g.fillStyle = 'rgba(124,198,255,0.32)';
+                g.beginPath(); g.arc(gem.x, gem.y + bob, 16, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#7cc6ff';
+                g.save();
+                g.translate(gem.x, gem.y + bob);
+                g.rotate(Math.PI / 4);
+                g.fillRect(-7, -7, 14, 14);
+                g.restore();
+            }
+
+            // Ground
+            g.fillStyle = '#2b192e';
+            g.fillRect(0, H - 48, W, 48);
+            g.fillStyle = '#c9a24f';
+            g.fillRect(0, H - 48, W, 4);
+
+            // Player (Magic Carpet + Rider)
+            g.save();
+            const tilt = Math.max(-0.45, Math.min(0.55, player.vy / 650));
+            g.translate(player.x + player.w / 2, player.y + player.h / 2);
+            g.rotate(tilt);
+            // Carpet
+            g.fillStyle = '#c8322f';
+            g.beginPath(); g.roundRect(-21, -2, 42, 9, 4); g.fill();
+            g.fillStyle = '#f6c75b';
+            g.fillRect(-16, 1, 32, 3);
+            // Rider silhouette
+            g.fillStyle = '#f3e6c8';
+            g.fillRect(-6, -15, 12, 13);
+            g.fillStyle = '#e8b98a';
+            g.beginPath(); g.arc(0, -19, 5.5, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#c8322f';
+            g.fillRect(-6, -24, 12, 4);
+            g.restore();
+
+            // Particles
+            for (const p of particles) {
+                g.globalAlpha = Math.max(0, p.life * 2);
+                g.fillStyle = p.color;
+                g.fillRect(p.x - 2, p.y - 2, 4, 4);
+            }
+            g.globalAlpha = 1;
+        }
+
+        function frame(now) {
+            const dt = Math.min(0.033, (now - last) / 1000);
+            last = now;
+            clock += dt;
+
+            if (state === 'play') step(dt);
+            else if (state === 'title') {
+                scroll += 90 * dt;
+                player.y = H * 0.45 + Math.sin(clock * 3) * 10;
+            }
+
+            for (const p of particles) {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+            }
+            particles = particles.filter(p => p.life > 0);
+
+            draw();
+            requestAnimationFrame(frame);
+        }
+
+        updateHud();
+        requestAnimationFrame(frame);
+    </script>
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script src="assets/mp-bridge.js"></script>
+</body>
+
+</html>
+

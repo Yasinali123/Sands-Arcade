@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Profile — Sands Arcade</title>
+    <link rel="stylesheet" href="assets/theme.css">
+</head>
+
+<body>
+    <header class="sa-nav">
+        <div class="sa-nav-inner">
+            <a class="sa-logo" href="index.html"><span class="sa-logo-mark"></span>Sands Arcade</a>
+            <nav class="sa-links">
+                <a href="index.html">Home</a>
+                <a href="multiplayer.html">Multiplayer</a>
+                <a href="leaderboard.html">Leaderboard</a>
+                <a class="active" href="profile.html">Profile</a>
+                <a href="auth.html">Account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="sa-container">
+        <div class="sa-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;">
+            <div style="display:flex;align-items:center;gap:16px;">
+                <span class="sa-avatar" id="profAvatar" style="width:60px;height:60px;font-size:22px;">G</span>
+                <div>
+                    <div class="sa-kicker" id="profMode">Guest Profile (Local)</div>
+                    <h1 class="sa-title" id="profName" style="font-size:36px;">Guest Player</h1>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <a class="sa-btn sa-btn-ghost" href="auth.html" id="profAuthBtn">Sign In to Sync</a>
+            </div>
+        </div>
+
+        <div class="sa-grid-3" style="margin-bottom:24px;">
+            <div class="sa-card">
+                <div class="sa-kicker">Total Games</div>
+                <div id="stGames" style="font-family:Georgia,serif;font-size:36px;color:var(--amber);">0</div>
+            </div>
+            <div class="sa-card">
+                <div class="sa-kicker">Wins / Losses</div>
+                <div id="stWL" style="font-family:Georgia,serif;font-size:36px;color:var(--paper);">0 / 0</div>
+            </div>
+            <div class="sa-card">
+                <div class="sa-kicker">Win Rate</div>
+                <div id="stWR" style="font-family:Georgia,serif;font-size:36px;color:var(--jade);">0%</div>
+            </div>
+        </div>
+
+        <h2 style="font-family:Georgia,serif;font-weight:400;margin:28px 0 14px;">Game Progress</h2>
+        <div class="sa-grid-2" id="progressGrid"></div>
+
+        <h2 style="font-family:Georgia,serif;font-weight:400;margin:34px 0 14px;">Recent Multiplayer Matches</h2>
+        <div class="sa-card">
+            <div id="recentMatches" style="color:var(--muted);font-size:14px;">Sign in to view your online match history.</div>
+        </div>
+    </main>
+
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script>
+        function renderProgress(data) {
+            const p = data.prince || {};
+            const s = data.snake || {};
+            const b = data.breakout || {};
+            const f = data.flappy || {};
+
+            const totalGames = (p.totalGames || 0) + (s.totalGames || 0) + (b.totalGames || 0) + (f.totalGames || 0);
+            const wins = (p.wins || 0) + (s.wins || 0) + (b.wins || 0) + (f.wins || 0);
+            const losses = (p.losses || 0) + (s.losses || 0) + (b.losses || 0) + (f.losses || 0);
+            const wr = (wins + losses) > 0 ? Math.round((wins / (wins + losses)) * 100) : 0;
+
+            document.getElementById('stGames').textContent = totalGames;
+            document.getElementById('stWL').textContent = `${wins} / ${losses}`;
+            document.getElementById('stWR').textContent = `${wr}%`;
+
+            document.getElementById('progressGrid').innerHTML = `
+                <div class="sa-card">
+                    <h3>Prince of the Sands</h3>
+                    <p style="color:var(--muted);font-size:14px;margin:6px 0 0;">
+                        Completed: <strong>${(p.completedLevels || []).length} / 5</strong><br>
+                        Highest Unlocked: <strong>Level ${p.highestUnlockedLevel || 1}</strong><br>
+                        Wins / Losses: <strong>${p.wins || 0} / ${p.losses || 0}</strong>
+                    </p>
+                </div>
+                <div class="sa-card">
+                    <h3>Desert Viper</h3>
+                    <p style="color:var(--muted);font-size:14px;margin:6px 0 0;">
+                        Best Score: <strong style="color:var(--amber);">${s.bestScore || 0}</strong><br>
+                        Total Games: <strong>${s.totalGames || 0}</strong><br>
+                        Total Food: <strong>${s.totalFood || 0}</strong>
+                    </p>
+                </div>
+                <div class="sa-card">
+                    <h3>Sapphire Breaker</h3>
+                    <p style="color:var(--muted);font-size:14px;margin:6px 0 0;">
+                        Completed: <strong>${(b.completedLevels || []).length} / 3</strong><br>
+                        Best Score: <strong style="color:var(--amber);">${b.bestScore || 0}</strong><br>
+                        Wins / Losses: <strong>${b.wins || 0} / ${b.losses || 0}</strong>
+                    </p>
+                </div>
+                <div class="sa-card">
+                    <h3>Sky Carpet</h3>
+                    <p style="color:var(--muted);font-size:14px;margin:6px 0 0;">
+                        Best Score: <strong style="color:var(--amber);">${f.bestScore || 0}</strong><br>
+                        Highest Distance: <strong>${f.highestDistance || 0}</strong><br>
+                        Total Games: <strong>${f.totalGames || 0}</strong>
+                    </p>
+                </div>
+            `;
+        }
+
+        (async () => {
+            const local = window.SandsStore.readAll();
+            renderProgress(local);
+
+            const user = await window.SandsAPI.getCurrentUser();
+            if (!user) return;
+
+            document.getElementById('profMode').textContent = 'Cloud Account · Synced';
+            document.getElementById('profAuthBtn').textContent = 'Account Settings';
+            const sb = await window.SandsClient.getClient();
+            const prof = await window.SandsAPI.getProfile(user.id);
+            if (prof) {
+                document.getElementById('profName').textContent = prof.username;
+                document.getElementById('profAvatar').textContent = prof.username.slice(0, 2).toUpperCase();
+            }
+
+            const { data: rows } = await sb.from('player_game_progress').select('*').eq('user_id', user.id);
+            if (rows && rows.length) {
+                const merged = { ...local };
+                for (const r of rows) {
+                    merged[r.game_id] = {
+                        bestScore: Math.max(local[r.game_id]?.bestScore || 0, r.best_score || 0),
+                        completedLevels: r.completed_levels || [],
+                        highestUnlockedLevel: r.highest_unlocked_level || 1,
+                        totalGames: r.total_games || 0,
+                        totalFood: r.total_food || 0,
+                        highestDistance: r.highest_distance || 0,
+                        wins: r.wins || 0,
+                        losses: r.losses || 0
+                    };
+                }
+                renderProgress(merged);
+            }
+
+            const { data: matches } = await sb
+                .from('match_results')
+                .select('match_id,rank,is_winner,score,duration_ms,finished_at,matches(game_id)')
+                .eq('user_id', user.id)
+                .order('finished_at', { ascending: false, nullsFirst: false })
+                .limit(10);
+
+            const wrap = document.getElementById('recentMatches');
+            if (!matches || !matches.length) {
+                wrap.textContent = 'No completed multiplayer matches yet.';
+                return;
+            }
+            wrap.innerHTML = `<table class="sa-table"><thead><tr><th>Game</th><th>Rank</th><th>Score</th><th>Time</th></tr></thead><tbody>` +
+                matches.map(m => `<tr>
+                    <td>${window.SandsAPI.GAMES[m.matches?.game_id]?.name || m.matches?.game_id || 'Game'}</td>
+                    <td>${m.is_winner ? '<span class="sa-badge sa-badge-amber">Win #1</span>' : (m.rank ? '#' + m.rank : 'Racing')}</td>
+                    <td>${m.score}</td>
+                    <td>${m.duration_ms ? (m.duration_ms / 1000).toFixed(2) + 's' : '—'}</td>
+                </tr>`).join('') + `</tbody></table>`;
+        })();
+    </script>
+</body>
+
+</html>
+

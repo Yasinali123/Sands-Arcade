@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Multiplayer — Sands Arcade</title>
+    <link rel="stylesheet" href="assets/theme.css">
+    <style>
+        .room-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 30px;
+            letter-spacing: 0.25em;
+            color: var(--amber);
+            background: #0d0b12;
+            border: 1px solid var(--line-strong);
+            padding: 10px 18px;
+            display: inline-block;
+        }
+        .player-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--line);
+            gap: 12px;
+        }
+        .countdown-ov {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(8, 6, 13, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        .countdown-ov.show { display: flex; }
+        .countdown-num {
+            font-family: Georgia, serif;
+            font-size: clamp(72px, 18vw, 150px);
+            color: var(--amber);
+            line-height: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="sa-nav">
+        <div class="sa-nav-inner">
+            <a class="sa-logo" href="index.html"><span class="sa-logo-mark"></span>Sands Arcade</a>
+            <nav class="sa-links">
+                <a href="index.html">Home</a>
+                <a class="active" href="multiplayer.html">Multiplayer</a>
+                <a href="leaderboard.html">Leaderboard</a>
+                <a href="profile.html">Profile</a>
+                <a href="auth.html">Account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="sa-container">
+        <div class="sa-header">
+            <div class="sa-kicker">Online Races · 2–8 Players</div>
+            <h1 class="sa-title">Multiplayer Lobby</h1>
+            <p class="sa-sub">Create a private or public room, pick any of the four games and challenge rules, ready up, and race with server-validated completion times.</p>
+        </div>
+
+        <div id="cfgAlert" class="sa-alert sa-alert-warn" style="display:none;">
+            <strong>Supabase not configured yet.</strong> Live multiplayer requires a real Supabase backend (no simulated opponents). Copy <code>assets/config.example.js</code> to <code>assets/config.js</code>, run <code>supabase/migrations/20261226000001_initial_schema.sql</code>, and sign in.
+        </div>
+
+        <div id="authAlert" class="sa-alert sa-alert-warn" style="display:none;">
+            You are playing as a guest. <a href="auth.html" style="color:var(--amber);font-weight:700;">Sign in or create an account</a> to create or join online multiplayer rooms.
+        </div>
+
+        <div id="msgBox" class="sa-alert" style="display:none;"></div>
+
+        <!-- CREATE / JOIN VIEW -->
+        <div id="hubView" class="sa-grid-2">
+            <section class="sa-card">
+                <h2>Create Room</h2>
+                <p style="color:var(--muted);font-size:14px;margin:0 0 18px;">Generate a unique 6-character code and become the host.</p>
+                <form id="createForm">
+                    <div class="sa-field">
+                        <label for="cGame">Game</label>
+                        <select id="cGame" class="sa-select">
+                            <option value="prince">Prince of the Sands (Levels 1–5)</option>
+                            <option value="snake">Desert Viper (Target Score)</option>
+                            <option value="breakout">Sapphire Breaker (Levels 1–3)</option>
+                            <option value="flappy">Sky Carpet (Target Score)</option>
+                        </select>
+                    </div>
+                    <div class="sa-field" id="cLevelsWrap">
+                        <label for="cLevels">Levels to Clear</label>
+                        <select id="cLevels" class="sa-select">
+                            <option value="1">1 Level</option>
+                            <option value="2">2 Levels</option>
+                            <option value="3">3 Levels</option>
+                            <option value="4">4 Levels</option>
+                            <option value="5">5 Levels</option>
+                        </select>
+                    </div>
+                    <div class="sa-field" id="cTargetWrap" style="display:none;">
+                        <label for="cTarget">Target Score</label>
+                        <input id="cTarget" class="sa-input" type="number" min="5" max="10000" value="100">
+                    </div>
+                    <div class="sa-grid-2" style="gap:12px;">
+                        <div class="sa-field">
+                            <label for="cVis">Visibility</label>
+                            <select id="cVis" class="sa-select">
+                                <option value="private">Private (Code only)</option>
+                                <option value="public">Public Lobby</option>
+                            </select>
+                        </div>
+                        <div class="sa-field">
+                            <label for="cMax">Max Players</label>
+                            <select id="cMax" class="sa-select">
+                                <option value="2">2 Players</option>
+                                <option value="4" selected>4 Players</option>
+                                <option value="6">6 Players</option>
+                                <option value="8">8 Players</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="sa-btn" type="submit" style="width:100%;">Create Room</button>
+                </form>
+            </section>
+
+            <section class="sa-card">
+                <h2>Join Room</h2>
+                <p style="color:var(--muted);font-size:14px;margin:0 0 18px;">Enter a 6-character code shared by the room host.</p>
+                <form id="joinForm">
+                    <div class="sa-field">
+                        <label for="jCode">Room Code</label>
+                        <input id="jCode" class="sa-input" type="text" maxlength="6" required placeholder="ABC123" style="text-transform:uppercase;letter-spacing:0.2em;font-family:ui-monospace,monospace;font-size:18px;">
+                    </div>
+                    <button class="sa-btn" type="submit" style="width:100%;">Join Room</button>
+                </form>
+
+                <div style="margin-top:28px;border-top:1px solid var(--line);padding-top:20px;">
+                    <h3 style="font-size:18px;">Open Public Rooms</h3>
+                    <div id="publicRooms" style="color:var(--muted);font-size:13.5px;margin-top:10px;">No public rooms open yet.</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ACTIVE ROOM LOBBY -->
+        <section id="lobbyView" class="sa-card" style="display:none;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px;">
+                <div>
+                    <div class="sa-kicker">Room Code</div>
+                    <div class="room-code" id="lobbyCode">------</div>
+                </div>
+                <div style="text-align:right;">
+                    <div id="lobbyGame" style="font-family:Georgia,serif;font-size:24px;"></div>
+                    <div id="lobbyMeta" style="color:var(--muted);font-size:13px;"></div>
+                </div>
+            </div>
+
+            <div id="playerList" style="margin-bottom:24px;"></div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;">
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button id="btnReady" class="sa-btn sa-btn-ghost" type="button">Mark Ready</button>
+                    <button id="btnStart" class="sa-btn" type="button" style="display:none;">Start Match</button>
+                </div>
+                <button id="btnLeave" class="sa-btn sa-btn-danger" type="button">Leave Room</button>
+            </div>
+        </section>
+
+        <!-- RESULTS VIEW -->
+        <section id="resultsView" class="sa-card" style="display:none;">
+            <div class="sa-kicker">Server-Validated Results</div>
+            <h2 id="resTitle" style="font-size:32px;margin-bottom:6px;">Match Results</h2>
+            <p id="resSub" style="color:var(--muted);margin:0 0 22px;">Rankings are ordered by server-validated completion timestamp.</p>
+            <table class="sa-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                        <th>Score</th>
+                        <th>Levels</th>
+                    </tr>
+                </thead>
+                <tbody id="resBody"></tbody>
+            </table>
+            <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+                <a class="sa-btn" href="multiplayer.html">Play Again</a>
+                <a class="sa-btn sa-btn-ghost" href="leaderboard.html">Leaderboard</a>
+                <a class="sa-btn sa-btn-ghost" href="index.html">Return to Arcade</a>
+            </div>
+        </section>
+    </main>
+
+    <div class="countdown-ov" id="cdOverlay">
+        <div class="sa-kicker" style="margin-bottom:14px;">Match Starting</div>
+        <div class="countdown-num" id="cdNum">3</div>
+    </div>
+
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script>
+        const msgBox = document.getElementById('msgBox');
+        function showMsg(text, type = 'ok') {
+            msgBox.className = `sa-alert sa-alert-${type}`;
+            msgBox.textContent = text;
+            msgBox.style.display = 'block';
+        }
+
+        const cGame = document.getElementById('cGame');
+        const cLevelsWrap = document.getElementById('cLevelsWrap');
+        const cTargetWrap = document.getElementById('cTargetWrap');
+        const cTarget = document.getElementById('cTarget');
+        cGame.addEventListener('change', () => {
+            const g = cGame.value;
+            const isLevel = g === 'prince' || g === 'breakout';
+            cLevelsWrap.style.display = isLevel ? 'flex' : 'none';
+            cTargetWrap.style.display = isLevel ? 'none' : 'flex';
+            if (g === 'snake') cTarget.value = 100;
+            if (g === 'flappy') cTarget.value = 10;
+        });
+
+        let currentUser = null;
+        let currentRoom = null;
+        let roomChannel = null;
+        let isReady = false;
+
+        async function loadPublicRooms() {
+            const sb = await window.SandsClient.getClient();
+            if (!sb) return;
+            const { data } = await sb.from('rooms')
+                .select('id,code,game_id,max_players,challenge_config')
+                .eq('visibility', 'public')
+                .eq('status', 'waiting')
+                .order('created_at', { ascending: false })
+                .limit(10);
+            const wrap = document.getElementById('publicRooms');
+            if (!data || !data.length) {
+                wrap.textContent = 'No public rooms open right now.';
+                return;
+            }
+            wrap.innerHTML = data.map(r => `
+                <div class="player-row">
+                    <div>
+                        <strong style="color:var(--amber);font-family:ui-monospace,monospace;">${r.code}</strong>
+                        <span style="margin-left:8px;color:var(--paper);">${window.SandsAPI.GAMES[r.game_id]?.name || r.game_id}</span>
+                    </div>
+                    <button class="sa-btn sa-btn-ghost" data-join="${r.code}" style="padding:6px 12px;font-size:11px;">Join</button>
+                </div>
+            `).join('');
+            wrap.querySelectorAll('[data-join]').forEach(btn => {
+                btn.addEventListener('click', () => joinCode(btn.dataset.join));
+            });
+        }
+
+        async function enterLobby(room) {
+            currentRoom = room;
+            document.getElementById('hubView').style.display = 'none';
+            document.getElementById('resultsView').style.display = 'none';
+            document.getElementById('lobbyView').style.display = 'block';
+            document.getElementById('lobbyCode').textContent = room.code;
+            const gInfo = window.SandsAPI.GAMES[room.game_id] || { name: room.game_id };
+            document.getElementById('lobbyGame').textContent = gInfo.name;
+            const cfg = room.challenge_config || {};
+            const goal = (room.game_id === 'prince' || room.game_id === 'breakout')
+                ? `${cfg.levelCount || 1} level(s)`
+                : `Target ${cfg.targetScore || 100} pts`;
+            document.getElementById('lobbyMeta').textContent = `${room.visibility.toUpperCase()} · Max ${room.max_players} · ${goal}`;
+            await refreshLobbyPlayers();
+
+            const sb = await window.SandsClient.getClient();
+            if (roomChannel) sb.removeChannel(roomChannel);
+            roomChannel = sb.channel(`room:${room.id}`)
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', filter: `room_id=eq.${room.id}` }, refreshLobbyPlayers)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` }, async payload => {
+                    if (payload.new && payload.new.status === 'countdown') {
+                        const { data: match } = await sb.from('matches').select('*').eq('room_id', room.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+                        if (match) startCountdown(match);
+                    }
+                })
+                .subscribe();
+        }
+
+        async function refreshLobbyPlayers() {
+            if (!currentRoom) return;
+            const sb = await window.SandsClient.getClient();
+            const { data } = await sb
+                .from('room_players')
+                .select('user_id,is_ready,is_connected,profiles(username,avatar_url)')
+                .eq('room_id', currentRoom.id)
+                .order('joined_at', { ascending: true });
+            const list = document.getElementById('playerList');
+            const players = data || [];
+            list.innerHTML = players.map(p => {
+                const name = p.profiles?.username || 'Player';
+                const isHost = p.user_id === currentRoom.host_id;
+                if (currentUser && p.user_id === currentUser.id) isReady = p.is_ready;
+                return `
+                    <div class="player-row">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span class="sa-avatar">${name.slice(0, 2).toUpperCase()}</span>
+                            <div>
+                                <strong>${name}</strong>
+                                ${isHost ? '<span class="sa-badge sa-badge-amber" style="margin-left:8px;">Host</span>' : ''}
+                            </div>
+                        </div>
+                        <span class="sa-badge ${p.is_ready ? 'sa-badge-green' : ''}">${p.is_ready ? 'Ready' : 'Waiting'}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('btnReady').textContent = isReady ? 'Cancel Ready' : 'Mark Ready';
+            const amHost = currentUser && currentRoom.host_id === currentUser.id;
+            const allReady = players.length >= 2 && players.every(p => p.is_ready);
+            const startBtn = document.getElementById('btnStart');
+            startBtn.style.display = amHost ? 'inline-flex' : 'none';
+            startBtn.disabled = !allReady;
+        }
+
+        function startCountdown(match) {
+            const ov = document.getElementById('cdOverlay');
+            const num = document.getElementById('cdNum');
+            ov.classList.add('show');
+            const target = new Date(match.started_at).getTime();
+            const timer = setInterval(() => {
+                const left = Math.ceil((target - Date.now()) / 1000);
+                if (left > 0) {
+                    num.textContent = left;
+                } else {
+                    clearInterval(timer);
+                    num.textContent = 'GO!';
+                    const file = window.SandsAPI.GAMES[match.game_id]?.file || 'main.html';
+                    setTimeout(() => {
+                        window.location.href = `${file}?match=${encodeURIComponent(match.id)}&game=${encodeURIComponent(match.game_id)}`;
+                    }, 350);
+                }
+            }, 150);
+        }
+
+        async function showResults(matchId) {
+            const sb = await window.SandsClient.getClient();
+            if (!sb) return;
+            document.getElementById('hubView').style.display = 'none';
+            document.getElementById('lobbyView').style.display = 'none';
+            document.getElementById('resultsView').style.display = 'block';
+            const { data } = await sb
+                .from('match_results')
+                .select('*,profiles(username)')
+                .eq('match_id', matchId)
+                .order('rank', { ascending: true, nullsFirst: false });
+            const body = document.getElementById('resBody');
+            body.innerHTML = (data || []).map(r => `
+                <tr>
+                    <td>${r.is_winner ? '<span class="sa-badge sa-badge-amber">🏆 #1</span>' : (r.rank ? '#' + r.rank : '—')}</td>
+                    <td><strong>${r.profiles?.username || 'Player'}</strong></td>
+                    <td>${r.status}</td>
+                    <td>${r.duration_ms ? (r.duration_ms / 1000).toFixed(2) + 's' : '—'}</td>
+                    <td>${r.score}</td>
+                    <td>${r.levels_completed}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" style="color:var(--muted);">Waiting for results…</td></tr>';
+        }
+
+        async function joinCode(code) {
+            try {
+                const room = await window.SandsAPI.joinRoomByCode(code);
+                await enterLobby(room);
+            } catch (err) {
+                showMsg(err.message, 'err');
+            }
+        }
+
+        document.getElementById('createForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const gameId = cGame.value;
+            const challengeConfig = (gameId === 'prince' || gameId === 'breakout')
+                ? { startLevel: 1, levelCount: Number(document.getElementById('cLevels').value) }
+                : { targetScore: Number(cTarget.value) };
+            try {
+                const room = await window.SandsAPI.createRoom({
+                    gameId,
+                    visibility: document.getElementById('cVis').value,
+                    maxPlayers: Number(document.getElementById('cMax').value),
+                    challengeConfig
+                });
+                await enterLobby(room);
+            } catch (err) {
+                showMsg(err.message, 'err');
+            }
+        });
+
+        document.getElementById('joinForm').addEventListener('submit', e => {
+            e.preventDefault();
+            joinCode(document.getElementById('jCode').value.trim().toUpperCase());
+        });
+
+        document.getElementById('btnReady').addEventListener('click', async () => {
+            if (!currentRoom) return;
+            await window.SandsAPI.setRoomReady(currentRoom.id, !isReady);
+            await refreshLobbyPlayers();
+        });
+
+        document.getElementById('btnStart').addEventListener('click', async () => {
+            if (!currentRoom) return;
+            try {
+                const match = await window.SandsAPI.startMatch(currentRoom.id);
+                startCountdown(match);
+            } catch (err) {
+                showMsg(err.message, 'err');
+            }
+        });
+
+        document.getElementById('btnLeave').addEventListener('click', async () => {
+            if (!currentRoom) return;
+            await window.SandsAPI.leaveRoom(currentRoom.id);
+            currentRoom = null;
+            document.getElementById('lobbyView').style.display = 'none';
+            document.getElementById('hubView').style.display = 'grid';
+            loadPublicRooms();
+        });
+
+        (async () => {
+            if (!window.SandsClient.isConfigured) {
+                document.getElementById('cfgAlert').style.display = 'block';
+                return;
+            }
+            const params = new URLSearchParams(window.location.search);
+            const matchId = params.get('match');
+            if (matchId) {
+                await showResults(matchId);
+                return;
+            }
+            currentUser = await window.SandsAPI.getCurrentUser();
+            if (!currentUser) {
+                document.getElementById('authAlert').style.display = 'block';
+            }
+            loadPublicRooms();
+        })();
+    </script>
+</body>
+
+</html>
+

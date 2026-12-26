@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Desert Viper</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #0c0912;
+            color: #f3e6c8;
+            font-family: Georgia, "Times New Roman", serif;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 8px;
+        }
+
+        #top {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            gap: 8px;
+        }
+
+        #top a,
+        #top button {
+            color: #f6c75b;
+            background: #1b1526;
+            border: 1px solid #c9a24f66;
+            border-radius: 8px;
+            padding: 5px 10px;
+            text-decoration: none;
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        #wrap {
+            position: relative;
+            width: 100%;
+            max-width: 560px;
+            aspect-ratio: 1 / 1;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 10px;
+            border: 2px solid #c9a24f88;
+            box-shadow: 0 0 36px #000b;
+            background: #15101e;
+        }
+
+        #ov {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(8, 5, 14, 0.88);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        #ov.hide {
+            display: none;
+        }
+
+        #ov h1 {
+            margin: 0 0 8px;
+            color: #f6c75b;
+            font-size: clamp(26px, 6vw, 40px);
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+
+        #ov p {
+            max-width: 380px;
+            line-height: 1.5;
+            margin: 4px 0 18px;
+            font-size: clamp(14px, 2.8vw, 17px);
+            color: #e6d6b5;
+        }
+
+        .big {
+            font: inherit;
+            font-size: 19px;
+            color: #1a1408;
+            background: #f6c75b;
+            border: 0;
+            border-radius: 12px;
+            padding: 11px 28px;
+            cursor: pointer;
+        }
+
+        #pad {
+            display: grid;
+            grid-template-columns: repeat(3, 62px);
+            grid-template-rows: repeat(2, 50px);
+            gap: 6px;
+        }
+
+        .b {
+            font: inherit;
+            font-size: 20px;
+            color: #f3e6c8;
+            background: #241c33;
+            border: 2px solid #c9a24f;
+            border-radius: 12px;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .b:active,
+        .b.on {
+            background: #c9a24f;
+            color: #1a1408;
+        }
+
+        .spacer {
+            visibility: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="top">
+        <a href="index.html">← Hub</a>
+        <div id="hud">Score: 0 · Best: 0</div>
+        <button id="wrapBtn" title="Toggle wall wrap">Walls: Solid</button>
+    </div>
+    <div id="wrap">
+        <canvas id="c" width="560" height="560"></canvas>
+        <div id="ov">
+            <h1 id="ot">DESERT VIPER</h1>
+            <p id="op">Gather rubies and rare golden scarabs across the palace mosaic. Arrow keys, WASD, swipe, or tap
+                the pad below. Press P to pause.</p>
+            <button class="big" id="ob">Play</button>
+        </div>
+    </div>
+    <div id="pad">
+        <div class="spacer"></div>
+        <button class="b" data-d="0,-1">▲</button>
+        <div class="spacer"></div>
+        <button class="b" data-d="-1,0">◀</button>
+        <button class="b" data-d="0,1">▼</button>
+        <button class="b" data-d="1,0">▶</button>
+    </div>
+
+    <script>
+        const cv = document.getElementById('c');
+        const g = cv.getContext('2d');
+        const GRID = 20, SZ = cv.width / GRID;
+        const BEST_KEY = 'desert_viper_best_v1';
+
+        let snake = [], dir = { x: 1, y: 0 }, queue = [];
+        let food = null, bonus = null, particles = [];
+        let score = 0, best = Number(localStorage.getItem(BEST_KEY) || 0);
+        let state = 'title'; // title | play | pause | over
+        let wrapWalls = false;
+        let acc = 0, last = performance.now(), clock = 0;
+
+        const hud = document.getElementById('hud');
+        const ov = document.getElementById('ov');
+        const ot = document.getElementById('ot');
+        const op = document.getElementById('op');
+        const ob = document.getElementById('ob');
+        const wrapBtn = document.getElementById('wrapBtn');
+
+        function updateHud() {
+            hud.textContent = `Score: ${score} · Best: ${best}`;
+        }
+
+        function burst(gx, gy, color, n) {
+            const cx = (gx + 0.5) * SZ, cy = (gy + 0.5) * SZ;
+            for (let i = 0; i < n; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 50 + Math.random() * 140;
+                particles.push({
+                    x: cx, y: cy,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp,
+                    life: 0.35 + Math.random() * 0.35,
+                    color
+                });
+            }
+        }
+
+        function emptyCell() {
+            const used = new Set(snake.map(s => s.x + ',' + s.y));
+            if (food) used.add(food.x + ',' + food.y);
+            if (bonus) used.add(bonus.x + ',' + bonus.y);
+            const free = [];
+            for (let y = 0; y < GRID; y++) {
+                for (let x = 0; x < GRID; x++) {
+                    if (!used.has(x + ',' + y)) free.push({ x, y });
+                }
+            }
+            return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+        }
+
+        function spawnFood() {
+            food = emptyCell();
+            if (!bonus && score > 0 && Math.random() < 0.25) {
+                const c = emptyCell();
+                if (c) bonus = { x: c.x, y: c.y, ttl: 7 };
+            }
+        }
+
+        function start() {
+            snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+            dir = { x: 1, y: 0 };
+            queue = [];
+            bonus = null;
+            particles = [];
+            score = 0;
+            acc = 0;
+            spawnFood();
+            updateHud();
+            state = 'play';
+            ov.classList.add('hide');
+        }
+
+        function showOv(title, text, btn) {
+            ot.textContent = title;
+            op.textContent = text;
+            ob.textContent = btn;
+            ov.classList.remove('hide');
+        }
+
+        function gameOver() {
+            state = 'over';
+            if (score > best) {
+                best = score;
+                localStorage.setItem(BEST_KEY, String(best));
+            }
+            updateHud();
+            window.SandsStore?.recordGameResult('snake', { score, gameFinished: true });
+            burst(snake[0].x, snake[0].y, '#ff5c6c', 22);
+            showOv('Game Over', `You scored ${score} points. Best: ${best}.`, 'Play Again');
+        }
+
+        function setDir(nx, ny) {
+            const ref = queue.length ? queue[queue.length - 1] : dir;
+            if (nx === -ref.x && ny === -ref.y) return;
+            if (nx === ref.x && ny === ref.y) return;
+            if (queue.length < 3) queue.push({ x: nx, y: ny });
+        }
+
+        function togglePause() {
+            if (state === 'play') {
+                state = 'pause';
+                showOv('Paused', 'Take a breath. Press P or Resume to continue.', 'Resume');
+            } else if (state === 'pause') {
+                state = 'play';
+                ov.classList.add('hide');
+            }
+        }
+
+        ob.onclick = () => {
+            if (state === 'pause') togglePause();
+            else start();
+        };
+
+        wrapBtn.onclick = () => {
+            wrapWalls = !wrapWalls;
+            wrapBtn.textContent = wrapWalls ? 'Walls: Wrap' : 'Walls: Solid';
+        };
+
+        addEventListener('keydown', e => {
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (state === 'play' || state === 'pause') { e.preventDefault(); togglePause(); }
+                return;
+            }
+            if ((state === 'title' || state === 'over') && (e.code === 'Enter' || e.code === 'Space')) {
+                e.preventDefault();
+                start();
+                return;
+            }
+            const map = {
+                ArrowUp: [0, -1], KeyW: [0, -1],
+                ArrowDown: [0, 1], KeyS: [0, 1],
+                ArrowLeft: [-1, 0], KeyA: [-1, 0],
+                ArrowRight: [1, 0], KeyD: [1, 0]
+            };
+            const d = map[e.code];
+            if (!d) return;
+            e.preventDefault();
+            setDir(d[0], d[1]);
+        });
+
+        document.querySelectorAll('.b').forEach(btn => {
+            const [x, y] = btn.dataset.d.split(',').map(Number);
+            btn.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                setDir(x, y);
+            });
+        });
+
+        // Touch swipe support on canvas
+        let touchStart = null;
+        cv.addEventListener('pointerdown', e => {
+            touchStart = { x: e.clientX, y: e.clientY };
+        });
+        cv.addEventListener('pointerup', e => {
+            if (!touchStart) return;
+            const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+            touchStart = null;
+            if (Math.hypot(dx, dy) < 20) return;
+            if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+            else setDir(0, dy > 0 ? 1 : -1);
+        });
+
+        function tick() {
+            if (queue.length) dir = queue.shift();
+            let nx = snake[0].x + dir.x;
+            let ny = snake[0].y + dir.y;
+
+            if (wrapWalls) {
+                nx = (nx + GRID) % GRID;
+                ny = (ny + GRID) % GRID;
+            } else if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
+                gameOver();
+                return;
+            }
+
+            const eatingFood = food && nx === food.x && ny === food.y;
+            const eatingBonus = bonus && nx === bonus.x && ny === bonus.y;
+            const checkLen = (eatingFood || eatingBonus) ? snake.length : snake.length - 1;
+            for (let i = 0; i < checkLen; i++) {
+                if (snake[i].x === nx && snake[i].y === ny) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            snake.unshift({ x: nx, y: ny });
+
+            if (eatingFood) {
+                score += 10;
+                if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
+                updateHud();
+                window.SandsStore?.recordGameResult('snake', { score, food: 1 });
+                window.SandsMP?.reportProgress({ score, progressValue: score });
+                if (window.SandsMP?.active && score >= Number(new URLSearchParams(location.search).get('target') || 100)) {
+                    window.SandsMP.reportFinish({ score, levelsCompleted: 1 });
+                }
+                burst(nx, ny, '#ff4f74', 14);
+                spawnFood();
+            } else if (eatingBonus) {
+                score += 30;
+                if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
+                updateHud();
+                window.SandsStore?.recordGameResult('snake', { score, food: 1 });
+                window.SandsMP?.reportProgress({ score, progressValue: score });
+                burst(nx, ny, '#f6c75b', 20);
+                bonus = null;
+            } else {
+                snake.pop();
+            }
+
+            if (!food && !emptyCell()) {
+                state = 'over';
+                showOv('You Win!', `You filled the entire palace mosaic! Score: ${score}.`, 'Play Again');
+            }
+        }
+
+        function draw() {
+            // Subtle mosaic background
+            for (let y = 0; y < GRID; y++) {
+                for (let x = 0; x < GRID; x++) {
+                    g.fillStyle = (x + y) % 2 ? '#1a1426' : '#151020';
+                    g.fillRect(x * SZ, y * SZ, SZ, SZ);
+                }
+            }
+
+            // Food (Ruby)
+            if (food) {
+                const cx = (food.x + 0.5) * SZ, cy = (food.y + 0.5) * SZ;
+                const p = Math.sin(clock * 6) * 1.5;
+                g.fillStyle = 'rgba(255,79,116,0.25)';
+                g.beginPath(); g.arc(cx, cy, SZ * 0.48 + p, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#ff4f74';
+                g.beginPath(); g.arc(cx, cy, SZ * 0.34, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#ffd2de';
+                g.beginPath(); g.arc(cx - 3, cy - 3, 2.5, 0, Math.PI * 2); g.fill();
+            }
+
+            // Bonus (Golden Scarab)
+            if (bonus) {
+                const cx = (bonus.x + 0.5) * SZ, cy = (bonus.y + 0.5) * SZ;
+                const blink = bonus.ttl < 2 && Math.floor(clock * 12) % 2 === 0;
+                if (!blink) {
+                    g.fillStyle = 'rgba(246,199,91,0.32)';
+                    g.beginPath(); g.arc(cx, cy, SZ * 0.52, 0, Math.PI * 2); g.fill();
+                    g.fillStyle = '#f6c75b';
+                    g.save();
+                    g.translate(cx, cy);
+                    g.rotate(Math.PI / 4);
+                    g.fillRect(-7, -7, 14, 14);
+                    g.restore();
+                }
+            }
+
+            // Snake
+            for (let i = snake.length - 1; i >= 0; i--) {
+                const s = snake[i];
+                const t = i / Math.max(1, snake.length - 1);
+                g.fillStyle = i === 0 ? '#69f0ae' : (t < 0.5 ? '#2ec47b' : '#1b8a57');
+                const pad = i === 0 ? 1.5 : 2.5;
+                const r = i === 0 ? 7 : 5;
+                const x = s.x * SZ + pad, y = s.y * SZ + pad, w = SZ - pad * 2;
+                g.beginPath();
+                g.roundRect(x, y, w, w, r);
+                g.fill();
+                if (i === 0) {
+                    g.fillStyle = '#0c0912';
+                    const ex1 = s.x * SZ + SZ / 2 + dir.x * 5 - dir.y * 5;
+                    const ey1 = s.y * SZ + SZ / 2 + dir.y * 5 + dir.x * 5;
+                    const ex2 = s.x * SZ + SZ / 2 + dir.x * 5 + dir.y * 5;
+                    const ey2 = s.y * SZ + SZ / 2 + dir.y * 5 - dir.x * 5;
+                    g.beginPath(); g.arc(ex1, ey1, 2.3, 0, Math.PI * 2); g.fill();
+                    g.beginPath(); g.arc(ex2, ey2, 2.3, 0, Math.PI * 2); g.fill();
+                }
+            }
+
+            // Particles
+            for (const p of particles) {
+                g.globalAlpha = Math.max(0, p.life * 1.8);
+                g.fillStyle = p.color;
+                g.fillRect(p.x - 2, p.y - 2, 4, 4);
+            }
+            g.globalAlpha = 1;
+        }
+
+        function frame(now) {
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            clock += dt;
+
+            if (state === 'play') {
+                const speed = Math.min(15, 7.5 + Math.floor(score / 40) * 0.8);
+                acc += dt * speed;
+                while (acc >= 1 && state === 'play') {
+                    acc -= 1;
+                    tick();
+                }
+                if (bonus) {
+                    bonus.ttl -= dt;
+                    if (bonus.ttl <= 0) bonus = null;
+                }
+            }
+
+            for (const p of particles) {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+            }
+            particles = particles.filter(p => p.life > 0);
+
+            draw();
+            requestAnimationFrame(frame);
+        }
+
+        updateHud();
+        spawnFood();
+        snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+        requestAnimationFrame(frame);
+    </script>
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script src="assets/mp-bridge.js"></script>
+</body>
+
+</html>

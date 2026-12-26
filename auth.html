@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Account — Sands Arcade</title>
+    <link rel="stylesheet" href="assets/theme.css">
+</head>
+
+<body>
+    <header class="sa-nav">
+        <div class="sa-nav-inner">
+            <a class="sa-logo" href="index.html"><span class="sa-logo-mark"></span>Sands Arcade</a>
+            <nav class="sa-links">
+                <a href="index.html">Home</a>
+                <a href="multiplayer.html">Multiplayer</a>
+                <a href="leaderboard.html">Leaderboard</a>
+                <a href="profile.html">Profile</a>
+                <a class="active" href="auth.html">Account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="sa-container" style="max-width:560px;">
+        <div class="sa-header">
+            <div class="sa-kicker">Player Account</div>
+            <h1 class="sa-title">Sign In or Join</h1>
+            <p class="sa-sub">Play as a guest anytime, or create an account to save progress in the cloud and race other players online. Existing guest progress migrates automatically.</p>
+        </div>
+
+        <div id="cfgAlert" class="sa-alert sa-alert-warn" style="display:none;">
+            <strong>Supabase not configured yet.</strong> Copy <code>assets/config.example.js</code> to <code>assets/config.js</code> and add your project URL &amp; anon key to enable live authentication and multiplayer. You can still play all 4 games in Guest Mode.
+        </div>
+
+        <div id="msgBox" class="sa-alert" style="display:none;"></div>
+
+        <div class="sa-card">
+            <div class="sa-tabs">
+                <button class="sa-tab active" data-mode="signin">Sign In</button>
+                <button class="sa-tab" data-mode="signup">Sign Up</button>
+                <button class="sa-tab" data-mode="reset">Reset Password</button>
+            </div>
+
+            <!-- Sign In -->
+            <form id="formSignin">
+                <div class="sa-field">
+                    <label for="siEmail">Email</label>
+                    <input id="siEmail" class="sa-input" type="email" required placeholder="you@example.com" autocomplete="email">
+                </div>
+                <div class="sa-field">
+                    <label for="siPass">Password</label>
+                    <input id="siPass" class="sa-input" type="password" required placeholder="Your password" autocomplete="current-password">
+                </div>
+                <button class="sa-btn" type="submit" style="width:100%;">Sign In</button>
+            </form>
+
+            <!-- Sign Up -->
+            <form id="formSignup" style="display:none;">
+                <div class="sa-field">
+                    <label for="suUser">Username</label>
+                    <input id="suUser" class="sa-input" type="text" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]+" placeholder="DesertRunner_01" autocomplete="username">
+                </div>
+                <div class="sa-field">
+                    <label for="suEmail">Email</label>
+                    <input id="suEmail" class="sa-input" type="email" required placeholder="you@example.com" autocomplete="email">
+                </div>
+                <div class="sa-field">
+                    <label for="suPass">Password</label>
+                    <input id="suPass" class="sa-input" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password">
+                </div>
+                <div class="sa-field">
+                    <label for="suConfirm">Confirm Password</label>
+                    <input id="suConfirm" class="sa-input" type="password" required minlength="6" placeholder="Repeat password" autocomplete="new-password">
+                </div>
+                <button class="sa-btn" type="submit" style="width:100%;">Create Account &amp; Migrate Progress</button>
+            </form>
+
+            <!-- Reset Password -->
+            <form id="formReset" style="display:none;">
+                <div class="sa-field">
+                    <label for="rpEmail">Account Email</label>
+                    <input id="rpEmail" class="sa-input" type="email" required placeholder="you@example.com">
+                </div>
+                <button class="sa-btn" type="submit" style="width:100%;">Send Reset Link</button>
+            </form>
+
+            <!-- Already signed in panel -->
+            <div id="signedInBox" style="display:none;text-align:center;">
+                <p style="margin:0 0 18px;color:var(--muted);">Signed in as <strong id="signedUser" style="color:var(--paper);"></strong></p>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                    <a class="sa-btn" href="profile.html">View Profile</a>
+                    <a class="sa-btn sa-btn-ghost" href="multiplayer.html">Multiplayer Lobby</a>
+                    <button class="sa-btn sa-btn-danger" id="btnSignOut" type="button">Sign Out</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="assets/config.js" onerror="void 0"></script>
+    <script src="assets/supabase-client.js"></script>
+    <script src="assets/store.js"></script>
+    <script src="assets/api.js"></script>
+    <script>
+        const msgBox = document.getElementById('msgBox');
+        function showMsg(text, type = 'ok') {
+            msgBox.className = `sa-alert sa-alert-${type}`;
+            msgBox.textContent = text;
+            msgBox.style.display = 'block';
+        }
+
+        if (!window.SandsClient.isConfigured) {
+            document.getElementById('cfgAlert').style.display = 'block';
+        }
+
+        const tabs = document.querySelectorAll('.sa-tab');
+        const forms = {
+            signin: document.getElementById('formSignin'),
+            signup: document.getElementById('formSignup'),
+            reset: document.getElementById('formReset')
+        };
+
+        tabs.forEach(t => t.addEventListener('click', () => {
+            tabs.forEach(x => x.classList.remove('active'));
+            t.classList.add('active');
+            Object.entries(forms).forEach(([k, f]) => f.style.display = k === t.dataset.mode ? 'block' : 'none');
+            msgBox.style.display = 'none';
+        }));
+
+        forms.signin.addEventListener('submit', async e => {
+            e.preventDefault();
+            try {
+                const email = document.getElementById('siEmail').value.trim();
+                const password = document.getElementById('siPass').value;
+                await window.SandsAPI.signIn({ email, password });
+                showMsg('Signed in! Local guest progress merged safely.', 'ok');
+                setTimeout(() => window.location.href = 'profile.html', 900);
+            } catch (err) {
+                showMsg(err.message || 'Sign in failed.', 'err');
+            }
+        });
+
+        forms.signup.addEventListener('submit', async e => {
+            e.preventDefault();
+            const username = document.getElementById('suUser').value.trim();
+            const email = document.getElementById('suEmail').value.trim();
+            const password = document.getElementById('suPass').value;
+            const confirm = document.getElementById('suConfirm').value;
+            if (password !== confirm) {
+                showMsg('Passwords do not match.', 'err');
+                return;
+            }
+            try {
+                const data = await window.SandsAPI.signUp({ username, email, password });
+                if (data.session) {
+                    showMsg('Account created and guest progress migrated!', 'ok');
+                    setTimeout(() => window.location.href = 'profile.html', 1000);
+                } else {
+                    showMsg('Account created! Please check your email to verify your address before signing in.', 'ok');
+                }
+            } catch (err) {
+                showMsg(err.message || 'Sign up failed.', 'err');
+            }
+        });
+
+        forms.reset.addEventListener('submit', async e => {
+            e.preventDefault();
+            try {
+                const email = document.getElementById('rpEmail').value.trim();
+                await window.SandsAPI.resetPassword(email);
+                showMsg('Password reset link sent to your email.', 'ok');
+            } catch (err) {
+                showMsg(err.message || 'Could not send reset email.', 'err');
+            }
+        });
+
+        document.getElementById('btnSignOut').addEventListener('click', async () => {
+            await window.SandsAPI.signOut();
+            window.location.reload();
+        });
+
+        (async () => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('verified')) showMsg('Email verified! You can now sign in.', 'ok');
+            const user = await window.SandsAPI.getCurrentUser();
+            if (user) {
+                Object.values(forms).forEach(f => f.style.display = 'none');
+                document.querySelector('.sa-tabs').style.display = 'none';
+                document.getElementById('signedUser').textContent = user.email;
+                document.getElementById('signedInBox').style.display = 'block';
+            }
+        })();
+    </script>
+</body>
+
+</html>
+
