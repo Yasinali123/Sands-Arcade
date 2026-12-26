@@ -1,6 +1,6 @@
 /**
- * Sands Arcade — Mobile Fullscreen & Landscape Helper
- * Adds compact floating Fullscreen / Rotate buttons to every game without touching game logic.
+ * Sands Arcade — Mobile Fullscreen, Landscape & Controls Helper
+ * Adds compact floating Controls / Rotate / Fullscreen buttons without touching game logic.
  */
 (function () {
     function mountTools() {
@@ -8,17 +8,34 @@
         const bar = document.createElement('div');
         bar.id = 'sa-tools';
 
-        const fsBtn = document.createElement('button');
-        fsBtn.type = 'button';
-        fsBtn.className = 'sa-tool-btn';
-        fsBtn.title = 'Toggle Fullscreen';
-        fsBtn.textContent = '⛶ Full';
+        const hasPad = Boolean(document.getElementById('pad'));
+        if (hasPad) {
+            const padBtn = document.createElement('button');
+            padBtn.type = 'button';
+            padBtn.className = 'sa-tool-btn';
+            padBtn.title = 'Show / Hide On-Screen Controls';
+            padBtn.textContent = 'Pad';
+
+            padBtn.addEventListener('click', () => {
+                const hidden = document.body.classList.toggle('sa-hide-pad');
+                if (!hidden) document.body.classList.add('sa-force-pad');
+                else document.body.classList.remove('sa-force-pad');
+                padBtn.classList.toggle('off', hidden);
+            });
+            bar.appendChild(padBtn);
+        }
 
         const rotBtn = document.createElement('button');
         rotBtn.type = 'button';
         rotBtn.className = 'sa-tool-btn';
         rotBtn.title = 'Switch Landscape / Portrait';
         rotBtn.textContent = '↻ Rotate';
+
+        const fsBtn = document.createElement('button');
+        fsBtn.type = 'button';
+        fsBtn.className = 'sa-tool-btn';
+        fsBtn.title = 'Toggle Fullscreen';
+        fsBtn.textContent = '⛶ Full';
 
         async function toggleFs() {
             try {
@@ -52,8 +69,8 @@
             fsBtn.textContent = document.fullscreenElement ? '✕ Exit' : '⛶ Full';
         });
 
-        fsBtn.addEventListener('click', toggleFs);
         rotBtn.addEventListener('click', toggleRotate);
+        fsBtn.addEventListener('click', toggleFs);
 
         bar.appendChild(rotBtn);
         bar.appendChild(fsBtn);

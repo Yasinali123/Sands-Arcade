@@ -112,7 +112,7 @@
     </style>
 </head>
 
-<body>
+<body class="sa-flappy sa-optional-pad">
     <div id="top">
         <a href="index.html">← Hub</a>
         <div id="hud">Score: 0 · Gems: 0</div>
@@ -124,6 +124,11 @@
             <h1 id="ot">SKY CARPET</h1>
             <p id="op">Soar between desert palace towers on your magic carpet and collect glowing sapphires. Tap, click, or press Space / Up to lift.</p>
             <button class="big" id="ob">Fly</button>
+        </div>
+    </div>
+    <div id="pad">
+        <div class="g">
+            <button class="b wide-act" id="btnFly" type="button" aria-label="Fly">▲ Fly</button>
         </div>
     </div>
 
@@ -207,6 +212,14 @@
 
         ob.onclick = start;
         cv.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+        const btnFly = document.getElementById('btnFly');
+        if (btnFly) {
+            btnFly.addEventListener('pointerdown', e => { e.preventDefault(); btnFly.classList.add('on'); flap(); });
+            const rel = () => btnFly.classList.remove('on');
+            btnFly.addEventListener('pointerup', rel);
+            btnFly.addEventListener('pointercancel', rel);
+            btnFly.addEventListener('pointerleave', rel);
+        }
         addEventListener('keydown', e => {
             if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
                 e.preventDefault();

@@ -113,7 +113,7 @@
     </style>
 </head>
 
-<body>
+<body class="sa-optional-pad">
     <div id="top">
         <a href="index.html">← Hub</a>
         <div id="hud">Level 1 · Score: 0 · Lives: ♥♥♥</div>
@@ -125,6 +125,15 @@
             <h1 id="ot">SAPPHIRE BREAKER</h1>
             <p id="op">Shatter the enchanted palace tiles across 3 levels. Catch falling orbs for Wide Paddle, Multi-Ball, and Extra Life! Move with mouse, touch, or A/D / Arrows. Press Space to launch.</p>
             <button class="big" id="ob">Play</button>
+        </div>
+    </div>
+    <div id="pad">
+        <div class="g">
+            <button class="b" id="btnL" type="button" aria-label="Move Left">◀</button>
+            <button class="b" id="btnR" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="g">
+            <button class="b wide-act" id="btnLaunch" type="button" aria-label="Launch Ball">Launch</button>
         </div>
     </div>
 
@@ -283,6 +292,32 @@
                 launchBall();
             }
         });
+
+        // On-screen landscape/mobile buttons
+        function bindHold(el, prop) {
+            if (!el) return;
+            const down = e => { e.preventDefault(); keys[prop] = true; el.classList.add('on'); };
+            const up = e => { e.preventDefault(); keys[prop] = false; el.classList.remove('on'); };
+            el.addEventListener('pointerdown', down);
+            el.addEventListener('pointerup', up);
+            el.addEventListener('pointercancel', up);
+            el.addEventListener('pointerleave', up);
+        }
+        bindHold(document.getElementById('btnL'), 'l');
+        bindHold(document.getElementById('btnR'), 'r');
+        const btnLaunch = document.getElementById('btnLaunch');
+        if (btnLaunch) {
+            btnLaunch.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                btnLaunch.classList.add('on');
+                if (state === 'play') launchBall();
+                else start();
+            });
+            const rel = () => btnLaunch.classList.remove('on');
+            btnLaunch.addEventListener('pointerup', rel);
+            btnLaunch.addEventListener('pointercancel', rel);
+            btnLaunch.addEventListener('pointerleave', rel);
+        }
 
         function maybeSpawnPower(x, y) {
             if (Math.random() > 0.2) return;

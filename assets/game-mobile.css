@@ -23,19 +23,19 @@ body {
     gap: 8px;
 }
 
-/* Floating compact toolbar (Fullscreen / Rotate / Hub) */
+/* Floating compact toolbar (Controls / Rotate / Fullscreen) */
 #sa-tools {
     position: fixed;
     top: max(8px, var(--sa-safe-t));
     right: max(8px, var(--sa-safe-r));
-    z-index: 60;
+    z-index: 80;
     display: flex;
     gap: 6px;
 }
 
 .sa-tool-btn {
-    background: rgba(15, 11, 24, 0.72);
-    border: 1px solid rgba(233, 185, 73, 0.5);
+    background: rgba(15, 11, 24, 0.78);
+    border: 1px solid rgba(233, 185, 73, 0.55);
     color: #f6c75b;
     border-radius: 8px;
     padding: 6px 10px;
@@ -51,9 +51,19 @@ body {
     gap: 4px;
 }
 
+.sa-tool-btn.off {
+    opacity: 0.5;
+    border-color: rgba(233, 185, 73, 0.28);
+}
+
 .sa-tool-btn:active {
     background: #f6c75b;
     color: #140f08;
+}
+
+/* Hide touch controls when user toggles them off */
+body.sa-hide-pad #pad {
+    display: none !important;
 }
 
 /* Keep game canvas as large as possible while preserving aspect ratio */
@@ -84,27 +94,69 @@ body {
     white-space: nowrap;
 }
 
-/* Mobile-friendly Prince controls: bigger hitboxes, clean spacing */
+/* Shared touch pad defaults */
 #pad {
     width: 100%;
     max-width: 960px;
     padding: 0 max(6px, var(--sa-safe-l)) max(2px, var(--sa-safe-b)) max(6px, var(--sa-safe-r));
     flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+#pad .g {
+    display: flex;
+    gap: 10px;
 }
 
 .b {
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.08s ease, background 0.08s ease;
+    font: inherit;
+    font-size: 22px;
+    color: #f3e6c8;
+    background: #241c33;
+    border: 2px solid #c9a24f;
+    border-radius: 14px;
+    width: 74px;
+    height: 60px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 }
 
 .b:active,
 .b.on {
-    transform: scale(0.94);
+    transform: scale(0.93);
+    background: #c9a24f;
+    color: #1a1408;
+}
+
+.b.wide-act {
+    width: auto;
+    min-width: 94px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Desktop keeps Breakout/Flappy touch pads tucked away unless toggled on */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    body.sa-optional-pad:not(.sa-force-pad) #pad {
+        display: none;
+    }
+    #wrap canvas {
+        max-height: calc(100dvh - 130px);
+    }
 }
 
 /* Mobile Portrait (tall screens) */
-@media (max-width: 720px) and (orientation: portrait) {
+@media (max-width: 760px) and (orientation: portrait) {
     #wrap canvas {
         width: 100% !important;
         max-height: calc(100dvh - 165px);
@@ -112,18 +164,24 @@ body {
 
     #top {
         max-width: 100%;
-        padding-right: 92px;
+        padding-right: 112px;
     }
 
     #pad .b {
         width: min(21vw, 84px);
-        height: 64px;
+        height: 62px;
         font-size: 24px;
+    }
+
+    #pad .b.wide-act {
+        width: auto;
+        min-width: 96px;
+        font-size: 14px;
     }
 }
 
-/* Landscape phone & tablet: MAXIMIZE canvas and float translucent controls on sides! */
-@media (max-height: 560px) and (orientation: landscape) {
+/* Landscape phone & tablet: FULL viewport canvas + floating translucent thumb controls */
+@media (orientation: landscape) and (max-height: 680px), (orientation: landscape) and (hover: none) {
     body {
         padding: max(2px, var(--sa-safe-t)) max(4px, var(--sa-safe-r)) max(2px, var(--sa-safe-b)) max(4px, var(--sa-safe-l));
         gap: 0;
@@ -133,9 +191,9 @@ body {
         position: fixed;
         top: max(6px, var(--sa-safe-t));
         left: max(8px, var(--sa-safe-l));
-        max-width: calc(100% - 170px);
-        z-index: 50;
-        background: rgba(12, 9, 18, 0.58);
+        max-width: calc(100% - 235px);
+        z-index: 65;
+        background: rgba(12, 9, 18, 0.62);
         padding: 4px 10px;
         border-radius: 8px;
         backdrop-filter: blur(4px);
@@ -154,16 +212,19 @@ body {
         border-radius: 4px !important;
     }
 
-    /* Float Prince controls as translucent corner pads */
+    /* Float ergonomic corner thumb pads over landscape screen */
     #pad {
         position: fixed !important;
         left: 0;
         right: 0;
-        bottom: max(10px, var(--sa-safe-b));
+        bottom: max(12px, var(--sa-safe-b));
         max-width: 100% !important;
         padding: 0 max(16px, var(--sa-safe-r)) 0 max(16px, var(--sa-safe-l));
-        z-index: 55;
+        z-index: 70;
         pointer-events: none;
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-end;
     }
 
     #pad .g,
@@ -172,40 +233,57 @@ body {
     }
 
     #pad .b {
-        background: rgba(36, 28, 51, 0.52) !important;
-        border: 2px solid rgba(201, 162, 79, 0.72) !important;
-        width: 68px !important;
-        height: 58px !important;
-        font-size: 22px !important;
+        background: rgba(24, 18, 36, 0.56) !important;
+        border: 2px solid rgba(233, 185, 73, 0.78) !important;
+        color: #f6e7c6 !important;
+        width: 70px !important;
+        height: 62px !important;
+        font-size: 24px !important;
+        border-radius: 16px !important;
         backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    #pad .b.wide-act {
+        width: auto !important;
+        min-width: 104px !important;
+        padding: 0 18px !important;
+        font-size: 14px !important;
     }
 
     #pad .b.on,
     #pad .b:active {
-        background: rgba(201, 162, 79, 0.88) !important;
+        background: rgba(233, 185, 73, 0.9) !important;
         color: #140f08 !important;
     }
 
-    /* Keep Snake D-pad compact in bottom-right corner in landscape */
+    /* Snake D-pad neatly in bottom-right corner in landscape */
     body.sa-snake #pad {
         left: auto !important;
         right: max(14px, var(--sa-safe-r)) !important;
-        bottom: max(10px, var(--sa-safe-b)) !important;
+        bottom: max(12px, var(--sa-safe-b)) !important;
         width: auto !important;
         display: grid !important;
-        grid-template-columns: repeat(3, 52px) !important;
-        grid-template-rows: repeat(2, 46px) !important;
+        grid-template-columns: repeat(3, 56px) !important;
+        grid-template-rows: repeat(2, 50px) !important;
         gap: 6px !important;
     }
 
     body.sa-snake #pad .b {
-        width: 52px !important;
-        height: 46px !important;
-        font-size: 18px !important;
+        width: 56px !important;
+        height: 50px !important;
+        font-size: 20px !important;
+    }
+
+    /* Flappy right-side FLY button */
+    body.sa-flappy #pad {
+        justify-content: flex-end;
     }
 
     #ov {
         padding: 12px 18px !important;
+        z-index: 75;
     }
 
     #ov h1 {
@@ -221,12 +299,5 @@ body {
     .big {
         padding: 9px 22px !important;
         font-size: 16px !important;
-    }
-}
-
-/* Desktop keeps generous crisp canvas */
-@media (min-width: 900px) and (min-height: 561px) {
-    #wrap canvas {
-        max-height: calc(100dvh - 130px);
     }
 }
