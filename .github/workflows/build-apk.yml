@@ -71,10 +71,11 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-v1.0.0
-          name: Sands Arcade Android APK v1.0.0
+          tag_name: apk-v1.1.0
+          name: Sands Arcade Android APK v1.1.0
           body: |
             Native Android WebView app wrapping **https://sands-arcade.vercel.app/**.
+            Includes live web auto-updates (no cache stale games) and built-in GitHub Releases APK update checker.
             Download **SandsArcade.apk** below and install on your Android phone (allow "Install unknown apps" when prompted).
           files: SandsArcade.apk
         env:
