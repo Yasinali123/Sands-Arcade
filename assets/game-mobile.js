@@ -1,14 +1,57 @@
 /**
- * Sands Arcade — Mobile Fullscreen, Landscape & Controls Helper
- * Adds compact floating Controls / Rotate / Fullscreen buttons without touching game logic.
+ * Sands Arcade — Mobile Fullscreen, Landscape & Customizable Controls Helper
+ * Saves user button Size, Shape, Opacity, and Offset in localStorage across all 4 games.
  */
 (function () {
+    const PREF_KEY = 'sands_pad_prefs_v1';
+    const DEFAULTS = {
+        scale: 0.82,
+        shape: 'rounded', // 'rounded' | 'square' | 'circle'
+        opacity: 0.62,
+        offset: 10
+    };
+    const SHAPES = {
+        rounded: '12px',
+        square: '4px',
+        circle: '999px'
+    };
+
+    function loadPrefs() {
+        try {
+            return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}) };
+        } catch {
+            return { ...DEFAULTS };
+        }
+    }
+
+    function savePrefs(p) {
+        try {
+            localStorage.setItem(PREF_KEY, JSON.stringify(p));
+        } catch {
+            // ignore storage errors
+        }
+    }
+
+    function applyPrefs(p) {
+        const root = document.documentElement.style;
+        root.setProperty('--sa-btn-scale', String(p.scale));
+        root.setProperty('--sa-btn-radius', SHAPES[p.shape] || SHAPES.rounded);
+        root.setProperty('--sa-btn-opacity', String(p.opacity));
+        root.setProperty('--sa-btn-offset', p.offset + 'px');
+    }
+
+    // Apply immediately to avoid flash of unstyled controls
+    let prefs = loadPrefs();
+    applyPrefs(prefs);
+
     function mountTools() {
         if (document.getElementById('sa-tools')) return;
         const bar = document.createElement('div');
         bar.id = 'sa-tools';
 
         const hasPad = Boolean(document.getElementById('pad'));
+        let panel = null;
+
         if (hasPad) {
             const padBtn = document.createElement('button');
             padBtn.type = 'button';
@@ -23,19 +66,119 @@
                 padBtn.classList.toggle('off', hidden);
             });
             bar.appendChild(padBtn);
+
+            const cfgBtn = document.createElement('button');
+            cfgBtn.type = 'button';
+            cfgBtn.className = 'sa-tool-btn';
+            cfgBtn.title = 'Customize Button Size & Shape';
+            cfgBtn.textContent = '⚙';
+            bar.appendChild(cfgBtn);
+
+            panel = document.createElement('div');
+            panel.id = 'sa-pad-panel';
+            panel.innerHTML = `
+                <h4><span>Control Settings</span></h4>
+                <div class="sa-ctrl-row">
+                    <label><span>Button Size</span><span id="saValSize"></span></label>
+                    <input id="saSize" type="range" min="0.55" max="1.30" step="0.05">
+                </div>
+                <div class="sa-ctrl-row">
+                    <label><span>Button Shape</span></label>
+                    <div class="sa-shapes">
+                        <button type="button" class="sa-shape-btn" data-shape="rounded">Rounded</button>
+                        <button type="button" class="sa-shape-btn" data-shape="square">Square</button>
+                        <button type="button" class="sa-shape-btn" data-shape="circle">Circle</button>
+                    </div>
+                </div>
+                <div class="sa-ctrl-row">
+                    <label><span>Opacity</span><span id="saValOp"></span></label>
+                    <input id="saOp" type="range" min="0.25" max="1.0" step="0.05">
+                </div>
+                <div class="sa-ctrl-row">
+                    <label><span>Bottom Offset</span><span id="saValOff"></span></label>
+                    <input id="saOff" type="range" min="0" max="42" step="2">
+                </div>
+                <div class="sa-panel-foot">
+                    <button type="button" class="sa-mini-btn" id="saResetPad">Reset</button>
+                    <button type="button" class="sa-mini-btn primary" id="saClosePad">Done</button>
+                </div>
+            `;
+            document.body.appendChild(panel);
+
+            const sizeEl = panel.querySelector('#saSize');
+            const opEl = panel.querySelector('#saOp');
+            const offEl = panel.querySelector('#saOff');
+            const valSize = panel.querySelector('#saValSize');
+            const valOp = panel.querySelector('#saValOp');
+            const valOff = panel.querySelector('#saValOff');
+            const shapeBtns = panel.querySelectorAll('.sa-shape-btn');
+
+            function syncUI() {
+                sizeEl.value = String(prefs.scale);
+                opEl.value = String(prefs.opacity);
+                offEl.value = String(prefs.offset);
+                valSize.textContent = Math.round(prefs.scale * 100) + '%';
+                valOp.textContent = Math.round(prefs.opacity * 100) + '%';
+                valOff.textContent = prefs.offset + 'px';
+                shapeBtns.forEach(b => b.classList.toggle('active', b.dataset.shape === prefs.shape));
+            }
+
+            sizeEl.addEventListener('input', () => {
+                prefs.scale = Number(sizeEl.value);
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            });
+            opEl.addEventListener('input', () => {
+                prefs.opacity = Number(opEl.value);
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            });
+            offEl.addEventListener('input', () => {
+                prefs.offset = Number(offEl.value);
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            });
+            shapeBtns.forEach(b => b.addEventListener('click', () => {
+                prefs.shape = b.dataset.shape;
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            }));
+            panel.querySelector('#saResetPad').addEventListener('click', () => {
+                prefs = { ...DEFAULTS };
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            });
+            panel.querySelector('#saClosePad').addEventListener('click', () => {
+                panel.classList.remove('open');
+            });
+
+            cfgBtn.addEventListener('click', () => {
+                // Force controls visible so player can preview adjustments live
+                document.body.classList.remove('sa-hide-pad');
+                document.body.classList.add('sa-force-pad');
+                syncUI();
+                panel.classList.toggle('open');
+            });
+
+            syncUI();
         }
 
         const rotBtn = document.createElement('button');
         rotBtn.type = 'button';
         rotBtn.className = 'sa-tool-btn';
         rotBtn.title = 'Switch Landscape / Portrait';
-        rotBtn.textContent = '↻ Rotate';
+        rotBtn.textContent = '↻';
 
         const fsBtn = document.createElement('button');
         fsBtn.type = 'button';
         fsBtn.className = 'sa-tool-btn';
         fsBtn.title = 'Toggle Fullscreen';
-        fsBtn.textContent = '⛶ Full';
+        fsBtn.textContent = '⛶';
 
         async function toggleFs() {
             try {
@@ -61,12 +204,12 @@
                     await screen.orientation.lock(isLand ? 'portrait' : 'landscape');
                 }
             } catch {
-                // Orientation lock unsupported on iOS/desktop; browser still handles physical rotation
+                // Orientation lock unsupported on iOS/desktop
             }
         }
 
         document.addEventListener('fullscreenchange', () => {
-            fsBtn.textContent = document.fullscreenElement ? '✕ Exit' : '⛶ Full';
+            fsBtn.textContent = document.fullscreenElement ? '✕' : '⛶';
         });
 
         rotBtn.addEventListener('click', toggleRotate);

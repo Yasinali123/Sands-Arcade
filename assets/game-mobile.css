@@ -1,9 +1,14 @@
-/* Sands Arcade — Mobile & Landscape Responsive Game Shell */
+/* Sands Arcade — Mobile & Landscape Responsive Game Shell + Customizable Touch Controls */
 :root {
     --sa-safe-t: env(safe-area-inset-top, 0px);
     --sa-safe-r: env(safe-area-inset-right, 0px);
     --sa-safe-b: env(safe-area-inset-bottom, 0px);
     --sa-safe-l: env(safe-area-inset-left, 0px);
+    /* User-customizable control button tokens (saved in localStorage) */
+    --sa-btn-scale: 0.82;
+    --sa-btn-radius: 12px;
+    --sa-btn-opacity: 0.62;
+    --sa-btn-offset: 10px;
 }
 
 html, body {
@@ -23,14 +28,15 @@ body {
     gap: 8px;
 }
 
-/* Floating compact toolbar (Controls / Rotate / Fullscreen) */
+/* Floating compact toolbar (Pad / Settings / Rotate / Fullscreen) */
 #sa-tools {
     position: fixed;
     top: max(8px, var(--sa-safe-t));
     right: max(8px, var(--sa-safe-r));
     z-index: 80;
     display: flex;
-    gap: 6px;
+    gap: 5px;
+    flex-wrap: nowrap;
 }
 
 .sa-tool-btn {
@@ -38,9 +44,9 @@ body {
     border: 1px solid rgba(233, 185, 73, 0.55);
     color: #f6c75b;
     border-radius: 8px;
-    padding: 6px 10px;
-    font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: 0.04em;
+    padding: 5px 8px;
+    font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.03em;
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     cursor: pointer;
@@ -48,7 +54,7 @@ body {
     text-decoration: none;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
 }
 
 .sa-tool-btn.off {
@@ -66,6 +72,105 @@ body.sa-hide-pad #pad {
     display: none !important;
 }
 
+/* Controls Customization Popover */
+#sa-pad-panel {
+    position: fixed;
+    top: calc(max(8px, var(--sa-safe-t)) + 34px);
+    right: max(8px, var(--sa-safe-r));
+    z-index: 95;
+    width: min(260px, calc(100vw - 16px));
+    background: rgba(14, 10, 22, 0.94);
+    border: 1px solid rgba(233, 185, 73, 0.55);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #f3e6c8;
+    font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: none;
+    touch-action: auto;
+}
+
+#sa-pad-panel.open {
+    display: block;
+}
+
+#sa-pad-panel h4 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #f6c75b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sa-ctrl-row {
+    margin-bottom: 10px;
+}
+
+.sa-ctrl-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #cbbba0;
+    margin-bottom: 4px;
+}
+
+.sa-ctrl-row input[type="range"] {
+    width: 100%;
+    accent-color: #f6c75b;
+    margin: 0;
+}
+
+.sa-shapes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.sa-shape-btn {
+    background: #1d162c;
+    border: 1px solid rgba(233, 185, 73, 0.35);
+    color: #f3e6c8;
+    border-radius: 6px;
+    padding: 6px 4px;
+    font: 600 11px ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.sa-shape-btn.active {
+    background: #f6c75b;
+    color: #140f08;
+    border-color: #f6c75b;
+}
+
+.sa-panel-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.sa-mini-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(233, 185, 73, 0.35);
+    color: #f3e6c8;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font: 600 11px ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.sa-mini-btn.primary {
+    background: #f6c75b;
+    color: #140f08;
+    border-color: #f6c75b;
+}
+
 /* Keep game canvas as large as possible while preserving aspect ratio */
 #wrap {
     width: 100% !important;
@@ -80,7 +185,7 @@ body.sa-hide-pad #pad {
     width: auto !important;
     height: auto !important;
     max-width: 100%;
-    max-height: calc(100dvh - 104px);
+    max-height: calc(100dvh - 96px);
     object-fit: contain;
 }
 
@@ -94,7 +199,7 @@ body.sa-hide-pad #pad {
     white-space: nowrap;
 }
 
-/* Shared touch pad defaults */
+/* Shared compact, customizable touch pad defaults */
 #pad {
     width: 100%;
     max-width: 960px;
@@ -107,7 +212,7 @@ body.sa-hide-pad #pad {
 
 #pad .g {
     display: flex;
-    gap: 10px;
+    gap: calc(8px * var(--sa-btn-scale));
 }
 
 .b {
@@ -115,13 +220,16 @@ body.sa-hide-pad #pad {
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.08s ease, background 0.08s ease;
     font: inherit;
-    font-size: 22px;
+    font-size: calc(20px * var(--sa-btn-scale));
     color: #f3e6c8;
     background: #241c33;
     border: 2px solid #c9a24f;
-    border-radius: 14px;
-    width: 74px;
-    height: 60px;
+    border-radius: var(--sa-btn-radius);
+    width: calc(64px * var(--sa-btn-scale));
+    height: calc(56px * var(--sa-btn-scale));
+    min-width: 36px;
+    min-height: 34px;
+    opacity: var(--sa-btn-opacity);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -130,16 +238,17 @@ body.sa-hide-pad #pad {
 
 .b:active,
 .b.on {
-    transform: scale(0.93);
+    transform: scale(0.92);
     background: #c9a24f;
     color: #1a1408;
+    opacity: 0.95;
 }
 
 .b.wide-act {
-    width: auto;
-    min-width: 94px;
-    padding: 0 16px;
-    font-size: 14px;
+    width: auto !important;
+    min-width: calc(84px * var(--sa-btn-scale));
+    padding: 0 calc(14px * var(--sa-btn-scale));
+    font-size: calc(13px * var(--sa-btn-scale));
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -151,7 +260,7 @@ body.sa-hide-pad #pad {
         display: none;
     }
     #wrap canvas {
-        max-height: calc(100dvh - 130px);
+        max-height: calc(100dvh - 124px);
     }
 }
 
@@ -159,28 +268,16 @@ body.sa-hide-pad #pad {
 @media (max-width: 760px) and (orientation: portrait) {
     #wrap canvas {
         width: 100% !important;
-        max-height: calc(100dvh - 165px);
+        max-height: calc(100dvh - 148px);
     }
 
     #top {
         max-width: 100%;
-        padding-right: 112px;
-    }
-
-    #pad .b {
-        width: min(21vw, 84px);
-        height: 62px;
-        font-size: 24px;
-    }
-
-    #pad .b.wide-act {
-        width: auto;
-        min-width: 96px;
-        font-size: 14px;
+        padding-right: 120px;
     }
 }
 
-/* Landscape phone & tablet: FULL viewport canvas + floating translucent thumb controls */
+/* Landscape phone & tablet: FULL viewport canvas + compact floating customizable controls */
 @media (orientation: landscape) and (max-height: 680px), (orientation: landscape) and (hover: none) {
     body {
         padding: max(2px, var(--sa-safe-t)) max(4px, var(--sa-safe-r)) max(2px, var(--sa-safe-b)) max(4px, var(--sa-safe-l));
@@ -191,9 +288,9 @@ body.sa-hide-pad #pad {
         position: fixed;
         top: max(6px, var(--sa-safe-t));
         left: max(8px, var(--sa-safe-l));
-        max-width: calc(100% - 235px);
+        max-width: calc(100% - 245px);
         z-index: 65;
-        background: rgba(12, 9, 18, 0.62);
+        background: rgba(12, 9, 18, 0.58);
         padding: 4px 10px;
         border-radius: 8px;
         backdrop-filter: blur(4px);
@@ -212,14 +309,14 @@ body.sa-hide-pad #pad {
         border-radius: 4px !important;
     }
 
-    /* Float ergonomic corner thumb pads over landscape screen */
+    /* Float compact customizable corner thumb pads over landscape screen */
     #pad {
         position: fixed !important;
         left: 0;
         right: 0;
-        bottom: max(12px, var(--sa-safe-b));
+        bottom: calc(max(6px, var(--sa-safe-b)) + var(--sa-btn-offset));
         max-width: 100% !important;
-        padding: 0 max(16px, var(--sa-safe-r)) 0 max(16px, var(--sa-safe-l));
+        padding: 0 max(12px, var(--sa-safe-r)) 0 max(12px, var(--sa-safe-l));
         z-index: 70;
         pointer-events: none;
         display: flex !important;
@@ -233,47 +330,49 @@ body.sa-hide-pad #pad {
     }
 
     #pad .b {
-        background: rgba(24, 18, 36, 0.56) !important;
-        border: 2px solid rgba(233, 185, 73, 0.78) !important;
+        background: rgba(24, 18, 36, 0.8) !important;
+        border: 2px solid rgba(233, 185, 73, 0.85) !important;
         color: #f6e7c6 !important;
-        width: 70px !important;
-        height: 62px !important;
-        font-size: 24px !important;
-        border-radius: 16px !important;
+        width: calc(60px * var(--sa-btn-scale)) !important;
+        height: calc(54px * var(--sa-btn-scale)) !important;
+        font-size: calc(20px * var(--sa-btn-scale)) !important;
+        border-radius: var(--sa-btn-radius) !important;
+        opacity: var(--sa-btn-opacity) !important;
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
 
     #pad .b.wide-act {
         width: auto !important;
-        min-width: 104px !important;
-        padding: 0 18px !important;
-        font-size: 14px !important;
+        min-width: calc(86px * var(--sa-btn-scale)) !important;
+        padding: 0 calc(14px * var(--sa-btn-scale)) !important;
+        font-size: calc(13px * var(--sa-btn-scale)) !important;
     }
 
     #pad .b.on,
     #pad .b:active {
-        background: rgba(233, 185, 73, 0.9) !important;
+        background: rgba(233, 185, 73, 0.94) !important;
         color: #140f08 !important;
+        opacity: 1 !important;
     }
 
-    /* Snake D-pad neatly in bottom-right corner in landscape */
+    /* Snake D-pad compact in bottom-right corner in landscape */
     body.sa-snake #pad {
         left: auto !important;
-        right: max(14px, var(--sa-safe-r)) !important;
-        bottom: max(12px, var(--sa-safe-b)) !important;
+        right: max(12px, var(--sa-safe-r)) !important;
+        bottom: calc(max(6px, var(--sa-safe-b)) + var(--sa-btn-offset)) !important;
         width: auto !important;
         display: grid !important;
-        grid-template-columns: repeat(3, 56px) !important;
-        grid-template-rows: repeat(2, 50px) !important;
-        gap: 6px !important;
+        grid-template-columns: repeat(3, calc(52px * var(--sa-btn-scale))) !important;
+        grid-template-rows: repeat(2, calc(46px * var(--sa-btn-scale))) !important;
+        gap: calc(5px * var(--sa-btn-scale)) !important;
     }
 
     body.sa-snake #pad .b {
-        width: 56px !important;
-        height: 50px !important;
-        font-size: 20px !important;
+        width: calc(52px * var(--sa-btn-scale)) !important;
+        height: calc(46px * var(--sa-btn-scale)) !important;
+        font-size: calc(18px * var(--sa-btn-scale)) !important;
     }
 
     /* Flappy right-side FLY button */
