@@ -1,0 +1,232 @@
+/* Sands Arcade — Mobile & Landscape Responsive Game Shell */
+:root {
+    --sa-safe-t: env(safe-area-inset-top, 0px);
+    --sa-safe-r: env(safe-area-inset-right, 0px);
+    --sa-safe-b: env(safe-area-inset-bottom, 0px);
+    --sa-safe-l: env(safe-area-inset-left, 0px);
+}
+
+html, body {
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+}
+
+body {
+    padding: max(4px, var(--sa-safe-t)) max(6px, var(--sa-safe-r)) max(6px, var(--sa-safe-b)) max(6px, var(--sa-safe-l));
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Floating compact toolbar (Fullscreen / Rotate / Hub) */
+#sa-tools {
+    position: fixed;
+    top: max(8px, var(--sa-safe-t));
+    right: max(8px, var(--sa-safe-r));
+    z-index: 60;
+    display: flex;
+    gap: 6px;
+}
+
+.sa-tool-btn {
+    background: rgba(15, 11, 24, 0.72);
+    border: 1px solid rgba(233, 185, 73, 0.5);
+    color: #f6c75b;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    cursor: pointer;
+    touch-action: manipulation;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sa-tool-btn:active {
+    background: #f6c75b;
+    color: #140f08;
+}
+
+/* Keep game canvas as large as possible while preserving aspect ratio */
+#wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+}
+
+#wrap canvas {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100%;
+    max-height: calc(100dvh - 104px);
+    object-fit: contain;
+}
+
+/* Top bar compact on small screens */
+#top {
+    width: 100%;
+    max-width: min(960px, calc(100% - 140px));
+    font-size: clamp(12px, 2.8vw, 15px);
+    padding: 2px 4px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+/* Mobile-friendly Prince controls: bigger hitboxes, clean spacing */
+#pad {
+    width: 100%;
+    max-width: 960px;
+    padding: 0 max(6px, var(--sa-safe-l)) max(2px, var(--sa-safe-b)) max(6px, var(--sa-safe-r));
+    flex-shrink: 0;
+}
+
+.b {
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s ease, background 0.08s ease;
+}
+
+.b:active,
+.b.on {
+    transform: scale(0.94);
+}
+
+/* Mobile Portrait (tall screens) */
+@media (max-width: 720px) and (orientation: portrait) {
+    #wrap canvas {
+        width: 100% !important;
+        max-height: calc(100dvh - 165px);
+    }
+
+    #top {
+        max-width: 100%;
+        padding-right: 92px;
+    }
+
+    #pad .b {
+        width: min(21vw, 84px);
+        height: 64px;
+        font-size: 24px;
+    }
+}
+
+/* Landscape phone & tablet: MAXIMIZE canvas and float translucent controls on sides! */
+@media (max-height: 560px) and (orientation: landscape) {
+    body {
+        padding: max(2px, var(--sa-safe-t)) max(4px, var(--sa-safe-r)) max(2px, var(--sa-safe-b)) max(4px, var(--sa-safe-l));
+        gap: 0;
+    }
+
+    #top {
+        position: fixed;
+        top: max(6px, var(--sa-safe-t));
+        left: max(8px, var(--sa-safe-l));
+        max-width: calc(100% - 170px);
+        z-index: 50;
+        background: rgba(12, 9, 18, 0.58);
+        padding: 4px 10px;
+        border-radius: 8px;
+        backdrop-filter: blur(4px);
+    }
+
+    #wrap {
+        width: 100vw !important;
+        height: 100dvh !important;
+    }
+
+    #wrap canvas {
+        max-width: 100vw !important;
+        max-height: 100dvh !important;
+        height: 100dvh !important;
+        width: auto !important;
+        border-radius: 4px !important;
+    }
+
+    /* Float Prince controls as translucent corner pads */
+    #pad {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: max(10px, var(--sa-safe-b));
+        max-width: 100% !important;
+        padding: 0 max(16px, var(--sa-safe-r)) 0 max(16px, var(--sa-safe-l));
+        z-index: 55;
+        pointer-events: none;
+    }
+
+    #pad .g,
+    #pad .b {
+        pointer-events: auto;
+    }
+
+    #pad .b {
+        background: rgba(36, 28, 51, 0.52) !important;
+        border: 2px solid rgba(201, 162, 79, 0.72) !important;
+        width: 68px !important;
+        height: 58px !important;
+        font-size: 22px !important;
+        backdrop-filter: blur(4px);
+    }
+
+    #pad .b.on,
+    #pad .b:active {
+        background: rgba(201, 162, 79, 0.88) !important;
+        color: #140f08 !important;
+    }
+
+    /* Keep Snake D-pad compact in bottom-right corner in landscape */
+    body.sa-snake #pad {
+        left: auto !important;
+        right: max(14px, var(--sa-safe-r)) !important;
+        bottom: max(10px, var(--sa-safe-b)) !important;
+        width: auto !important;
+        display: grid !important;
+        grid-template-columns: repeat(3, 52px) !important;
+        grid-template-rows: repeat(2, 46px) !important;
+        gap: 6px !important;
+    }
+
+    body.sa-snake #pad .b {
+        width: 52px !important;
+        height: 46px !important;
+        font-size: 18px !important;
+    }
+
+    #ov {
+        padding: 12px 18px !important;
+    }
+
+    #ov h1 {
+        font-size: clamp(22px, 5vh, 34px) !important;
+        margin-bottom: 6px !important;
+    }
+
+    #ov p {
+        font-size: clamp(12px, 3vh, 15px) !important;
+        margin: 2px 0 12px !important;
+    }
+
+    .big {
+        padding: 9px 22px !important;
+        font-size: 16px !important;
+    }
+}
+
+/* Desktop keeps generous crisp canvas */
+@media (min-width: 900px) and (min-height: 561px) {
+    #wrap canvas {
+        max-height: calc(100dvh - 130px);
+    }
+}
