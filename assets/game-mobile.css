@@ -9,6 +9,7 @@
     --sa-btn-radius: 12px;
     --sa-btn-opacity: 0.62;
     --sa-btn-offset: 10px;
+    --sa-btn-side: 12px;
 }
 
 html, body {
@@ -70,6 +71,16 @@ body {
 /* Hide touch controls when user toggles them off */
 body.sa-hide-pad #pad {
     display: none !important;
+}
+
+/* Swap Left / Right button layout */
+body.sa-swap-pad #pad {
+    flex-direction: row-reverse !important;
+}
+
+body.sa-swap-pad.sa-flappy #pad {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
 }
 
 /* Controls Customization Popover */
@@ -316,7 +327,7 @@ body.sa-hide-pad #pad {
         right: 0;
         bottom: calc(max(6px, var(--sa-safe-b)) + var(--sa-btn-offset));
         max-width: 100% !important;
-        padding: 0 max(12px, var(--sa-safe-r)) 0 max(12px, var(--sa-safe-l));
+        padding: 0 calc(max(6px, var(--sa-safe-r)) + var(--sa-btn-side)) 0 calc(max(6px, var(--sa-safe-l)) + var(--sa-btn-side));
         z-index: 70;
         pointer-events: none;
         display: flex !important;
@@ -357,16 +368,22 @@ body.sa-hide-pad #pad {
         opacity: 1 !important;
     }
 
-    /* Snake D-pad compact in bottom-right corner in landscape */
+    /* Snake D-pad compact in bottom-right corner (or bottom-left when swapped) */
     body.sa-snake #pad {
         left: auto !important;
-        right: max(12px, var(--sa-safe-r)) !important;
+        right: calc(max(6px, var(--sa-safe-r)) + var(--sa-btn-side)) !important;
         bottom: calc(max(6px, var(--sa-safe-b)) + var(--sa-btn-offset)) !important;
         width: auto !important;
+        padding: 0 !important;
         display: grid !important;
         grid-template-columns: repeat(3, calc(52px * var(--sa-btn-scale))) !important;
         grid-template-rows: repeat(2, calc(46px * var(--sa-btn-scale))) !important;
         gap: calc(5px * var(--sa-btn-scale)) !important;
+    }
+
+    body.sa-snake.sa-swap-pad #pad {
+        right: auto !important;
+        left: calc(max(6px, var(--sa-safe-l)) + var(--sa-btn-side)) !important;
     }
 
     body.sa-snake #pad .b {

@@ -8,7 +8,9 @@
         scale: 0.82,
         shape: 'rounded', // 'rounded' | 'square' | 'circle'
         opacity: 0.62,
-        offset: 10
+        offset: 10,
+        side: 12,
+        swap: false
     };
     const SHAPES = {
         rounded: '12px',
@@ -38,6 +40,10 @@
         root.setProperty('--sa-btn-radius', SHAPES[p.shape] || SHAPES.rounded);
         root.setProperty('--sa-btn-opacity', String(p.opacity));
         root.setProperty('--sa-btn-offset', p.offset + 'px');
+        root.setProperty('--sa-btn-side', (p.side ?? 12) + 'px');
+        if (document.body) {
+            document.body.classList.toggle('sa-swap-pad', Boolean(p.swap));
+        }
     }
 
     // Apply immediately to avoid flash of unstyled controls
@@ -45,6 +51,7 @@
     applyPrefs(prefs);
 
     function mountTools() {
+        applyPrefs(prefs);
         if (document.getElementById('sa-tools')) return;
         const bar = document.createElement('div');
         bar.id = 'sa-tools';
@@ -98,6 +105,17 @@
                     <label><span>Bottom Offset</span><span id="saValOff"></span></label>
                     <input id="saOff" type="range" min="0" max="42" step="2">
                 </div>
+                <div class="sa-ctrl-row">
+                    <label><span>Side Shift</span><span id="saValSide"></span></label>
+                    <input id="saSide" type="range" min="0" max="64" step="2">
+                </div>
+                <div class="sa-ctrl-row">
+                    <label><span>Position / Hand</span></label>
+                    <div class="sa-shapes" style="grid-template-columns:repeat(2,1fr);">
+                        <button type="button" class="sa-shape-btn" data-swap="0">Normal</button>
+                        <button type="button" class="sa-shape-btn" data-swap="1">Swap L/R</button>
+                    </div>
+                </div>
                 <div class="sa-panel-foot">
                     <button type="button" class="sa-mini-btn" id="saResetPad">Reset</button>
                     <button type="button" class="sa-mini-btn primary" id="saClosePad">Done</button>
@@ -108,19 +126,25 @@
             const sizeEl = panel.querySelector('#saSize');
             const opEl = panel.querySelector('#saOp');
             const offEl = panel.querySelector('#saOff');
+            const sideEl = panel.querySelector('#saSide');
             const valSize = panel.querySelector('#saValSize');
             const valOp = panel.querySelector('#saValOp');
             const valOff = panel.querySelector('#saValOff');
-            const shapeBtns = panel.querySelectorAll('.sa-shape-btn');
+            const valSide = panel.querySelector('#saValSide');
+            const shapeBtns = panel.querySelectorAll('.sa-shape-btn[data-shape]');
+            const swapBtns = panel.querySelectorAll('.sa-shape-btn[data-swap]');
 
             function syncUI() {
                 sizeEl.value = String(prefs.scale);
                 opEl.value = String(prefs.opacity);
                 offEl.value = String(prefs.offset);
+                sideEl.value = String(prefs.side ?? 12);
                 valSize.textContent = Math.round(prefs.scale * 100) + '%';
                 valOp.textContent = Math.round(prefs.opacity * 100) + '%';
                 valOff.textContent = prefs.offset + 'px';
+                valSide.textContent = (prefs.side ?? 12) + 'px';
                 shapeBtns.forEach(b => b.classList.toggle('active', b.dataset.shape === prefs.shape));
+                swapBtns.forEach(b => b.classList.toggle('active', (b.dataset.swap === '1') === Boolean(prefs.swap)));
             }
 
             sizeEl.addEventListener('input', () => {
@@ -141,6 +165,18 @@
                 savePrefs(prefs);
                 syncUI();
             });
+            sideEl.addEventListener('input', () => {
+                prefs.side = Number(sideEl.value);
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            });
+            swapBtns.forEach(b => b.addEventListener('click', () => {
+                prefs.swap = b.dataset.swap === '1';
+                applyPrefs(prefs);
+                savePrefs(prefs);
+                syncUI();
+            }));
             shapeBtns.forEach(b => b.addEventListener('click', () => {
                 prefs.shape = b.dataset.shape;
                 applyPrefs(prefs);
