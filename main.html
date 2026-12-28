@@ -690,6 +690,14 @@
         ov('PRINCE OF THE SANDS', "Twenty palace levels of running, leaping, crumbling bridges, spinning wall blades, and brutal boss fights. Reclaim the Sultan’s Sapphire before the sands claim you. Keys: arrows or A/D to move, Space or W to jump, X or K to strike, R to restart the level. On a phone, use the on-screen controls.", 'Begin');
 
         function initPrinceLevels() {
+            const urlLevel = Number(new URLSearchParams(window.location.search).get('level'));
+            const hasDirectLevel = !window.SandsMP?.active && Number.isInteger(urlLevel) && urlLevel >= 1 && urlLevel <= LV.length;
+
+            if (hasDirectLevel) {
+                document.getElementById('ov').classList.add('hide');
+                load(urlLevel - 1);
+            }
+
             if (!window.SandsLevels) return;
             const picker = window.SandsLevels.createLevelPicker({
                 gameId: 'prince',
@@ -706,7 +714,7 @@
             const { completedLevels } = picker.getProgress();
             const nextIdx = picker.getNextUnpassedIndex();
             const allDone = completedLevels.length >= LV.length;
-            if (!window.SandsMP?.active) {
+            if (!window.SandsMP?.active && !hasDirectLevel) {
                 const ob = document.getElementById('ob');
                 if (allDone) ob.textContent = 'Replay Level 1';
                 else if (completedLevels.length > 0) ob.textContent = `Continue · Level ${nextIdx + 1}`;
