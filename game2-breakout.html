@@ -124,7 +124,10 @@
         <div id="ov">
             <h1 id="ot">SAPPHIRE BREAKER</h1>
             <p id="op">Shatter the enchanted palace tiles across 3 levels. Catch falling orbs for Wide Paddle, Multi-Ball, and Extra Life! Move with mouse, touch, or A/D / Arrows. Press Space to launch.</p>
-            <button class="big" id="ob">Play</button>
+            <div class="sa-ov-actions">
+                <button class="big" id="ob">Play</button>
+                <button class="big alt" id="olb" type="button">Levels</button>
+            </div>
         </div>
     </div>
     <div id="pad">
@@ -244,12 +247,17 @@
             balls[0].vy = Math.sin(angle) * spd;
         }
 
-        function start() {
+        function start(levelIdx) {
             score = 0;
             lives = 3;
             particles = [];
             paddle.x = W / 2 - paddle.baseW / 2;
-            buildLevel(0);
+            const targetIdx = typeof levelIdx === 'number'
+                ? levelIdx
+                : (window.SandsMP?.active || state === 'win'
+                    ? 0
+                    : (window.SandsLevels ? window.SandsLevels.getNextUnpassedIndex('breakout', LEVELS.length) : 0));
+            buildLevel(targetIdx);
             state = 'play';
             ov.classList.add('hide');
         }
@@ -261,7 +269,7 @@
             ov.classList.remove('hide');
         }
 
-        ob.onclick = start;
+        ob.onclick = () => start();
 
         addEventListener('keydown', e => {
             if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true;
@@ -524,6 +532,26 @@
         }
 
         buildLevel(0);
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!window.SandsLevels) return;
+            const levelNames = ['Courtyard Tiles', 'Armored Archway', 'Royal Fortress'];
+            const picker = window.SandsLevels.createLevelPicker({
+                gameId: 'breakout',
+                title: 'Sapphire Breaker — Levels',
+                levels: levelNames,
+                onSelect: idx => start(idx)
+            });
+            const lb = document.getElementById('olb');
+            if (lb) lb.onclick = () => picker.open();
+            const { completedLevels } = picker.getProgress();
+            const nextIdx = picker.getNextUnpassedIndex();
+            const allDone = completedLevels.length >= LEVELS.length;
+            if (!window.SandsMP?.active) {
+                if (allDone) ob.textContent = 'Replay Level 1';
+                else if (completedLevels.length > 0) ob.textContent = `Continue · Level ${nextIdx + 1}`;
+                else ob.textContent = 'Play';
+            }
+        });
         requestAnimationFrame(frame);
     </script>
     <script src="assets/config.js" onerror="void 0"></script>
@@ -532,6 +560,7 @@
     <script src="assets/api.js"></script>
     <script src="assets/mp-bridge.js"></script>
     <script src="assets/audio.js"></script>
+    <script src="assets/levels-ui.js"></script>
     <script src="assets/game-mobile.js"></script>
 </body>
 

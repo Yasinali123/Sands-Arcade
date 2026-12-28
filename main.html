@@ -135,7 +135,10 @@
         <div id="ov">
             <h1 id="ot">PRINCE OF THE SANDS</h1>
             <p id="op"></p>
-            <button class="big" id="ob">Begin</button>
+            <div class="sa-ov-actions">
+                <button class="big" id="ob">Begin</button>
+                <button class="big alt" id="olb" type="button">Levels</button>
+            </div>
         </div>
     </div>
     <div id="pad">
@@ -280,7 +283,13 @@
             b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
         });
         cv.addEventListener('pointerdown', () => { if (S === 'play') intro = 0; });
-        document.getElementById('ob').onclick = () => { document.getElementById('ov').classList.add('hide'); load(0); };
+        document.getElementById('ob').onclick = () => {
+            document.getElementById('ov').classList.add('hide');
+            const startIdx = (window.SandsMP?.active || S === 'win')
+                ? 0
+                : (window.SandsLevels ? window.SandsLevels.getNextUnpassedIndex('prince', LV.length) : 0);
+            load(startIdx);
+        };
 
         function die() {
             if (P.dead > 0) return;
@@ -534,6 +543,31 @@
         load(0);
         S = 'title';
         ov('PRINCE OF THE SANDS', "Ten palace levels of running, leaping, crumbling bridges, and brutal boss fights. Reclaim the Sultan’s Sapphire before the sands claim you. Keys: arrows or A/D to move, Space or W to jump, X or K to strike, R to restart the level. On a phone, use the on-screen controls.", 'Begin');
+
+        function initPrinceLevels() {
+            if (!window.SandsLevels) return;
+            const picker = window.SandsLevels.createLevelPicker({
+                gameId: 'prince',
+                title: 'Prince of the Sands — Levels',
+                levels: LV.map(d => d.n),
+                onSelect: idx => {
+                    document.getElementById('ov').classList.add('hide');
+                    load(idx);
+                }
+            });
+            const lb = document.getElementById('olb');
+            if (lb) lb.onclick = () => picker.open();
+            const { completedLevels } = picker.getProgress();
+            const nextIdx = picker.getNextUnpassedIndex();
+            const allDone = completedLevels.length >= LV.length;
+            if (!window.SandsMP?.active) {
+                const ob = document.getElementById('ob');
+                if (allDone) ob.textContent = 'Replay Level 1';
+                else if (completedLevels.length > 0) ob.textContent = `Continue · Level ${nextIdx + 1}`;
+                else ob.textContent = 'Begin';
+            }
+        }
+        window.addEventListener('DOMContentLoaded', initPrinceLevels);
         requestAnimationFrame(frame);
     </script>
     <script src="assets/config.js" onerror="void 0"></script>
@@ -542,6 +576,7 @@
     <script src="assets/api.js"></script>
     <script src="assets/mp-bridge.js"></script>
     <script src="assets/audio.js"></script>
+    <script src="assets/levels-ui.js"></script>
     <script src="assets/game-mobile.js"></script>
 </body>
 
