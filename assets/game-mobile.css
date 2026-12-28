@@ -90,6 +90,12 @@ body.sa-swap-pad.sa-flappy #pad {
     right: max(8px, var(--sa-safe-r));
     z-index: 95;
     width: min(260px, calc(100vw - 16px));
+    max-height: calc(100dvh - max(8px, var(--sa-safe-t)) - max(8px, var(--sa-safe-b)) - 44px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     background: rgba(14, 10, 22, 0.94);
     border: 1px solid rgba(233, 185, 73, 0.55);
     border-radius: 12px;
@@ -100,7 +106,20 @@ body.sa-swap-pad.sa-flappy #pad {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     display: none;
-    touch-action: auto;
+}
+
+#sa-pad-panel::-webkit-scrollbar {
+    width: 5px;
+}
+
+#sa-pad-panel::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+}
+
+#sa-pad-panel::-webkit-scrollbar-thumb {
+    background: rgba(233, 185, 73, 0.55);
+    border-radius: 999px;
 }
 
 #sa-pad-panel.open {
