@@ -551,6 +551,7 @@
                 title: 'Prince of the Sands — Levels',
                 levels: LV.map(d => d.n),
                 onSelect: idx => {
+                    if (!window.SandsMP?.active && !window.SandsLevels.isUnlocked('prince', idx)) return;
                     document.getElementById('ov').classList.add('hide');
                     load(idx);
                 }

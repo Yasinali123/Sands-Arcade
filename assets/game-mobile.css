@@ -545,6 +545,26 @@ body.sa-swap-pad.sa-flappy #pad {
     box-shadow: 0 0 0 1px rgba(246, 199, 91, 0.25) inset;
 }
 
+.sa-lvl-card.locked {
+    opacity: 0.52;
+    cursor: not-allowed;
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.14);
+    background: #140f1d;
+}
+
+.sa-lvl-card.locked:hover,
+.sa-lvl-card.locked:active {
+    transform: none;
+    border-color: rgba(255, 255, 255, 0.14);
+    background: #140f1d;
+}
+
+.sa-lvl-hint {
+    font-size: 11px;
+    color: #9a9082;
+}
+
 .sa-lvl-top {
     display: flex;
     justify-content: space-between;
@@ -581,7 +601,8 @@ body.sa-swap-pad.sa-flappy #pad {
     border: 1px solid rgba(246, 199, 91, 0.5);
 }
 
-.sa-lvl-badge.open {
+.sa-lvl-badge.open,
+.sa-lvl-badge.locked {
     background: rgba(255, 255, 255, 0.06);
     color: #b8a890;
     border: 1px solid rgba(255, 255, 255, 0.14);

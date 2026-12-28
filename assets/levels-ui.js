@@ -60,6 +60,15 @@
             });
         }
 
+        function isUnlocked(idx, done) {
+            if (idx === 0) return true;
+            // Strict sequential progression: every previous level must be cleared
+            for (let i = 0; i < idx; i++) {
+                if (!done.has(i + 1)) return false;
+            }
+            return true;
+        }
+
         function render() {
             const { completedLevels, bestTimes } = getProgress(gameId);
             const done = new Set(completedLevels);
@@ -69,32 +78,38 @@
             modal.querySelector('#saLvlTitle').textContent = title || 'Choose Level';
             modal.querySelector('#sa-lvl-summary').textContent = allDone
                 ? `All ${levels.length} levels Passed! Pick any level to replay.`
-                : `${completedLevels.length} / ${levels.length} Passed · Next unpassed: Level ${nextIdx + 1}`;
+                : `${completedLevels.length} / ${levels.length} Passed · Clear Level ${nextIdx + 1} to unlock next`;
 
             const grid = modal.querySelector('#sa-lvl-grid');
             grid.innerHTML = levels.map((lv, idx) => {
                 const num = idx + 1;
                 const isPassed = done.has(num);
-                const isNext = !isPassed && idx === nextIdx;
-                const cls = isPassed ? 'passed' : (isNext ? 'next' : 'open');
-                const label = isPassed ? '✓ Passed' : (isNext ? 'Next' : 'Unpassed');
-                const name = typeof lv === 'string' ? lv : (lv.n || `Level ${num}`);
-                const best = bestTimes[String(num)] ? `Best ${fmtMs(bestTimes[String(num)])}` : '';
+                const unlocked = isUnlocked(idx, done);
+                const isNext = !isPassed && unlocked && idx === nextIdx;
+                const cls = isPassed ? 'passed' : (isNext ? 'next' : 'locked');
+                const label = isPassed ? '✓ Passed' : (isNext ? 'Next' : '🔒 Locked');
+                // Hide locked level names so players cannot see upcoming levels until unlocked
+                const name = unlocked
+                    ? (typeof lv === 'string' ? lv : (lv.n || `Level ${num}`))
+                    : 'Clear previous level';
+                const best = isPassed && bestTimes[String(num)] ? `Best ${fmtMs(bestTimes[String(num)])}` : '';
                 return `
-                    <button type="button" class="sa-lvl-card ${cls}" data-idx="${idx}">
+                    <button type="button" class="sa-lvl-card ${cls}" data-idx="${idx}" ${unlocked ? '' : 'disabled aria-disabled="true"'}>
                         <div class="sa-lvl-top">
                             <span class="sa-lvl-num">Level ${num}</span>
                             <span class="sa-lvl-badge ${cls}">${label}</span>
                         </div>
-                        <div class="sa-lvl-name">${name}</div>
+                        <div class="sa-lvl-name">${unlocked ? name : '???'}</div>
+                        ${!unlocked ? `<div class="sa-lvl-hint">Clear Level ${num - 1} first</div>` : ''}
                         ${best ? `<div class="sa-lvl-time">${best}</div>` : ''}
                     </button>
                 `;
             }).join('');
 
-            grid.querySelectorAll('.sa-lvl-card').forEach(btn => {
+            grid.querySelectorAll('.sa-lvl-card:not([disabled])').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const idx = Number(btn.dataset.idx);
+                    if (!isUnlocked(idx, done)) return;
                     modal.classList.remove('open');
                     onSelect(idx);
                 });
@@ -138,6 +153,15 @@
     window.SandsLevels = {
         getProgress,
         getNextUnpassedIndex,
+        isUnlocked: (gameId, idx) => {
+            if (idx <= 0) return true;
+            const done = new Set(getProgress(gameId).completedLevels);
+            for (let i = 0; i < idx; i++) {
+                if (!done.has(i + 1)) return false;
+            }
+            return true;
+        },
         createLevelPicker
     };
 })();
+

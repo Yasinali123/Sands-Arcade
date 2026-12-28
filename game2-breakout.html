@@ -253,7 +253,9 @@
             particles = [];
             paddle.x = W / 2 - paddle.baseW / 2;
             const targetIdx = typeof levelIdx === 'number'
-                ? levelIdx
+                ? (!window.SandsMP?.active && window.SandsLevels && !window.SandsLevels.isUnlocked('breakout', levelIdx)
+                    ? window.SandsLevels.getNextUnpassedIndex('breakout', LEVELS.length)
+                    : levelIdx)
                 : (window.SandsMP?.active || state === 'win'
                     ? 0
                     : (window.SandsLevels ? window.SandsLevels.getNextUnpassedIndex('breakout', LEVELS.length) : 0));
