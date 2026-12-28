@@ -59,6 +59,27 @@
         const hasPad = Boolean(document.getElementById('pad'));
         let panel = null;
 
+        // Quick 1-tap Sound On/Off button in toolbar
+        const sndBtn = document.createElement('button');
+        sndBtn.type = 'button';
+        sndBtn.className = 'sa-tool-btn';
+        sndBtn.title = 'Toggle Sound / Music';
+        function syncSndBtn() {
+            const on = window.SandsAudio ? window.SandsAudio.getPrefs().enabled : false;
+            sndBtn.textContent = on ? '🔊' : '🔇';
+            sndBtn.classList.toggle('off', !on);
+        }
+        sndBtn.addEventListener('click', () => {
+            if (!window.SandsAudio) return;
+            window.SandsAudio.toggle();
+            syncSndBtn();
+            if (panel) syncAudioUI();
+        });
+        syncSndBtn();
+        bar.appendChild(sndBtn);
+
+        let syncAudioUI = () => {};
+
         if (hasPad) {
             const padBtn = document.createElement('button');
             padBtn.type = 'button';
@@ -116,6 +137,18 @@
                         <button type="button" class="sa-shape-btn" data-swap="1">Swap L/R</button>
                     </div>
                 </div>
+                <div class="sa-ctrl-row" style="border-top:1px solid rgba(233,185,73,0.22);padding-top:10px;margin-top:6px;">
+                    <label><span>Sound / Music</span></label>
+                    <div class="sa-shapes" style="grid-template-columns:repeat(2,1fr);">
+                        <button type="button" class="sa-shape-btn" data-snd="1">On</button>
+                        <button type="button" class="sa-shape-btn" data-snd="0">Off</button>
+                    </div>
+                </div>
+                <div class="sa-ctrl-row">
+                    <label><span>Volume</span><span id="saValVol"></span></label>
+                    <input id="saVol" type="range" min="0" max="1" step="0.05">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:#9a9082;margin-top:2px;"><span>Min</span><span>Max</span></div>
+                </div>
                 <div class="sa-panel-foot">
                     <button type="button" class="sa-mini-btn" id="saResetPad">Reset</button>
                     <button type="button" class="sa-mini-btn primary" id="saClosePad">Done</button>
@@ -133,6 +166,17 @@
             const valSide = panel.querySelector('#saValSide');
             const shapeBtns = panel.querySelectorAll('.sa-shape-btn[data-shape]');
             const swapBtns = panel.querySelectorAll('.sa-shape-btn[data-swap]');
+            const sndBtns = panel.querySelectorAll('.sa-shape-btn[data-snd]');
+            const volEl = panel.querySelector('#saVol');
+            const valVol = panel.querySelector('#saValVol');
+
+            syncAudioUI = function () {
+                const ap = window.SandsAudio ? window.SandsAudio.getPrefs() : { enabled: false, volume: 0.6 };
+                volEl.value = String(ap.volume);
+                valVol.textContent = ap.enabled ? Math.round(ap.volume * 100) + '%' : 'Off';
+                sndBtns.forEach(b => b.classList.toggle('active', (b.dataset.snd === '1') === Boolean(ap.enabled)));
+                syncSndBtn();
+            };
 
             function syncUI() {
                 sizeEl.value = String(prefs.scale);
@@ -145,6 +189,7 @@
                 valSide.textContent = (prefs.side ?? 12) + 'px';
                 shapeBtns.forEach(b => b.classList.toggle('active', b.dataset.shape === prefs.shape));
                 swapBtns.forEach(b => b.classList.toggle('active', (b.dataset.swap === '1') === Boolean(prefs.swap)));
+                syncAudioUI();
             }
 
             sizeEl.addEventListener('input', () => {
@@ -183,10 +228,21 @@
                 savePrefs(prefs);
                 syncUI();
             }));
+            sndBtns.forEach(b => b.addEventListener('click', () => {
+                if (!window.SandsAudio) return;
+                window.SandsAudio.setEnabled(b.dataset.snd === '1');
+                syncAudioUI();
+            }));
+            volEl.addEventListener('input', () => {
+                if (!window.SandsAudio) return;
+                window.SandsAudio.setVolume(Number(volEl.value));
+                syncAudioUI();
+            });
             panel.querySelector('#saResetPad').addEventListener('click', () => {
                 prefs = { ...DEFAULTS };
                 applyPrefs(prefs);
                 savePrefs(prefs);
+                if (window.SandsAudio) window.SandsAudio.reset();
                 syncUI();
             });
             panel.querySelector('#saClosePad').addEventListener('click', () => {
