@@ -67,7 +67,7 @@
                 g.completedLevels.sort((a, b) => a - b);
             }
             const nextUnlock = update.levelCompleted + 1;
-            const cap = gameId === 'prince' ? 10 : (gameId === 'breakout' ? 3 : 1);
+            const cap = gameId === 'prince' ? 20 : (gameId === 'breakout' ? 3 : 1);
             g.highestUnlockedLevel = Math.max(g.highestUnlockedLevel, Math.min(cap, nextUnlock));
             if (typeof update.durationMs === 'number' && update.durationMs > 0) {
                 const k = String(update.levelCompleted);

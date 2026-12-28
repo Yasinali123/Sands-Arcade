@@ -149,7 +149,7 @@
         const cv = document.getElementById('c'), g = cv.getContext('2d');
         const TS = 32, CW = 960, CH = 480, PW = 18, PH = 28, GRAV = 1800, JV = -620, RUN = 170, MAXF = 900;
 
-        // Levels: s=solid [x,y,w,h,(crumble)], k=spikes [x1,y,x2], g=guards [x,y,(boss)], p=potions [x,y], e=exit, st=start (tile units)
+        // Levels: s=solid [x,y,w,h,(crumble)], k=spikes [x1,y,x2], g=guards [x,y,(boss)], p=potions [x,y], e=exit, st=start, b=blades [x1,y1,x2,y2,speed,phase,(radius)] (tile units)
         const LV = [
             {
                 n: 'The Gate of Ardashir', t: "The Vizier stole the Sultan’s Sapphire and fled into the city. The gate is shut. Find a way through before the sands run out.",
@@ -210,6 +210,76 @@
                 c: ['#1c0f2e', '#05030a'], w: '#4d3266', d: '#241633', tp: '#b893d6',
                 s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 6, 2], [7, 12, 2, 1, 1], [10, 12, 2, 1, 1], [13, 11, 5, 4], [19, 12, 2, 1, 1], [23, 13, 6, 2], [8, 8, 3, 1], [3, 6, 4, 1], [9, 4, 2, 1, 1], [13, 4, 2, 1, 1], [17, 4, 2, 1, 1], [21, 5, 8, 1]],
                 k: [[6, 14, 12], [18, 14, 22]], g: [[4, 4, 0], [15, 9, 0], [23, 3, 1], [26, 3, 1]], p: [[4, 5], [14, 10], [27, 4]], e: [27, 11], st: [2, 13]
+            },
+            {
+                n: 'The Blade Corridor', t: "Spinning saws burst from the palace walls. Time your leaps and watch the steel slots.",
+                c: ['#5e2a2a', '#1b0d14'], w: '#784848', d: '#402226', tp: '#e09a8a',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 11, 2], [14, 13, 15, 2], [5, 10, 4, 1], [11, 8, 4, 1], [17, 10, 4, 1], [23, 8, 6, 1]],
+                k: [[11, 14, 13]], g: [[13, 6, 0], [22, 11, 0]], p: [[7, 9], [25, 12]], e: [27, 6], st: [2, 13],
+                b: [[1, 12, 8, 12, 0.34, 0, 14], [28, 12, 19, 12, 0.32, 0.5, 14], [28, 7, 21, 7, 0.36, 0.25, 13]]
+            },
+            {
+                n: 'The Sawtooth Shaft', t: "Climb the narrow stone shaft while circular blades erupt from both walls.",
+                c: ['#2b3d52', '#0d141f'], w: '#52657a', d: '#293542', tp: '#9bb4cc',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 8, 2], [11, 13, 8, 2], [22, 13, 7, 2], [4, 10, 4, 1], [10, 8, 4, 1], [4, 6, 4, 1, 1], [10, 4, 5, 1], [17, 6, 3, 1, 1], [22, 8, 7, 1]],
+                k: [[8, 14, 10], [19, 14, 21]], g: [[15, 11, 0], [13, 2, 0], [25, 6, 0]], p: [[12, 7], [26, 12]], e: [27, 6], st: [2, 13],
+                b: [[1, 9, 9, 9, 0.38, 0, 14], [1, 5, 9, 5, 0.40, 0.5, 14], [28, 11, 19, 11, 0.34, 0.2, 14], [28, 7, 20, 7, 0.36, 0.7, 13]]
+            },
+            {
+                n: 'The Iron Foundry', t: "Saws rise from the furnace floor and walls. Cross the crumbling span to face the Foreman.",
+                c: ['#d46a2e', '#36130c'], w: '#7d4430', d: '#452217', tp: '#f5b076',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 6, 2], [8, 12, 2, 1, 1], [12, 11, 4, 4], [18, 11, 2, 1, 1], [22, 10, 7, 5]],
+                k: [[6, 14, 11], [16, 14, 21]], g: [[14, 9, 0], [25, 8, 1]], p: [[13, 10], [28, 9]], e: [27, 8], st: [2, 13],
+                b: [[1, 12, 6, 12, 0.36, 0, 13], [14, 10, 14, 6, 0.42, 0.15, 14], [28, 9, 21, 9, 0.38, 0.5, 14], [10, 1, 10, 9, 0.30, 0.35, 13]]
+            },
+            {
+                n: 'The Clockwork Viaduct', t: "Suspended ruins swing between synchronized blades. Keep your rhythm sharp.",
+                c: ['#4b5e4b', '#141f18'], w: '#627862', d: '#314031', tp: '#a8d1a8',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 12, 4, 3], [6, 11, 2, 1, 1], [10, 10, 3, 1], [15, 9, 2, 1, 1], [19, 8, 3, 1], [24, 9, 5, 1], [12, 13, 6, 2]],
+                k: [[4, 14, 11], [18, 14, 28]], g: [[11, 8, 0], [20, 6, 0], [15, 11, 0]], p: [[13, 12], [25, 8]], e: [27, 7], st: [2, 12],
+                b: [[7, 1, 7, 10, 0.35, 0, 14], [14, 1, 14, 8, 0.38, 0.4, 14], [23, 1, 23, 8, 0.36, 0.75, 14], [28, 12, 18, 12, 0.42, 0.2, 14]]
+            },
+            {
+                n: 'The Whispering Guillotine', t: "Twin wall saws slice through the dark crypt. Strike fast between swings.",
+                c: ['#241e38', '#09070f'], w: '#4c4366', d: '#252036', tp: '#9a8ec2',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 9, 2], [11, 11, 4, 1], [17, 13, 12, 2], [6, 9, 3, 1], [2, 6, 4, 1], [8, 5, 4, 1, 1], [14, 5, 4, 1], [20, 6, 3, 1, 1], [24, 8, 5, 1]],
+                k: [[9, 14, 16]], g: [[3, 4, 0], [16, 3, 0], [22, 11, 0], [26, 6, 1]], p: [[12, 10], [28, 12]], e: [27, 11], st: [2, 13],
+                b: [[1, 12, 8, 12, 0.38, 0, 14], [1, 5, 8, 5, 0.42, 0.5, 13], [28, 7, 20, 7, 0.40, 0.25, 14], [28, 12, 19, 12, 0.36, 0.65, 14]]
+            },
+            {
+                n: 'The Bloodstone Citadel', t: "A crimson fortress laced with spinning steel. The Captain awaits on the high parapet.",
+                c: ['#8f232c', '#26080f'], w: '#732c37', d: '#3d151c', tp: '#eb8f98',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 7, 2], [9, 11, 3, 1], [14, 9, 4, 1], [19, 11, 3, 1], [24, 13, 5, 2], [10, 6, 3, 1, 1], [5, 5, 4, 1], [15, 4, 5, 1], [22, 5, 7, 1]],
+                k: [[7, 14, 23]], g: [[16, 7, 0], [6, 3, 0], [25, 11, 0], [25, 3, 1]], p: [[20, 10], [17, 3], [27, 12]], e: [27, 3], st: [2, 13],
+                b: [[1, 12, 6, 12, 0.40, 0, 14], [1, 4, 8, 4, 0.42, 0.4, 13], [16, 1, 16, 8, 0.38, 0.2, 14], [28, 4, 20, 4, 0.44, 0.6, 14], [28, 12, 22, 12, 0.36, 0.8, 13]]
+            },
+            {
+                n: 'The Spinning Abyss', t: "Barely a stone remains above the iron pit. Trust your feet and dodge the blades.",
+                c: ['#1f4b5e', '#081721'], w: '#3d697a', d: '#1d3742', tp: '#82d2eb',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 12, 4, 3], [6, 11, 2, 1, 1], [10, 10, 2, 1, 1], [13, 8, 3, 1], [17, 9, 2, 1, 1], [21, 10, 2, 1, 1], [25, 9, 4, 6]],
+                k: [[4, 14, 24]], g: [[14, 6, 0], [26, 7, 0]], p: [[15, 7], [28, 8]], e: [27, 7], st: [2, 12],
+                b: [[1, 11, 5, 11, 0.36, 0, 13], [9, 1, 9, 9, 0.40, 0.1, 14], [16, 1, 16, 8, 0.42, 0.5, 14], [20, 13, 20, 7, 0.38, 0.3, 14], [28, 8, 22, 8, 0.40, 0.7, 13]]
+            },
+            {
+                n: 'The Royal Gauntlet', t: "Every wall hides a blade and four guards patrol the tiers. Show no fear.",
+                c: ['#a67432', '#2e1d0d'], w: '#8c6438', d: '#4f361b', tp: '#f5d28e',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 12, 2], [15, 13, 14, 2], [4, 10, 5, 1], [11, 9, 4, 1], [17, 10, 5, 1], [23, 8, 6, 1], [14, 6, 4, 1], [6, 6, 5, 1]],
+                k: [[12, 14, 14]], g: [[8, 11, 0], [20, 11, 0], [16, 4, 0], [26, 6, 1]], p: [[6, 5], [13, 8], [28, 12]], e: [27, 11], st: [2, 13],
+                b: [[1, 12, 10, 12, 0.44, 0, 14], [1, 5, 9, 5, 0.40, 0.5, 13], [28, 12, 19, 12, 0.42, 0.25, 14], [28, 7, 20, 7, 0.44, 0.75, 14], [13, 1, 13, 8, 0.36, 0.4, 13]]
+            },
+            {
+                n: 'The Storm of Steel', t: "Lightning strikes the twin spires as twin Champions and wall saws guard the heights.",
+                c: ['#2c385e', '#0c101f'], w: '#525f85', d: '#282f45', tp: '#adc0f0',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 6, 2], [23, 13, 6, 2], [3, 10, 3, 1], [1, 7, 3, 1], [4, 4, 5, 1], [11, 5, 2, 1, 1], [15, 6, 2, 1, 1], [19, 5, 2, 1, 1], [23, 5, 6, 1], [9, 11, 4, 1], [16, 11, 4, 1], [25, 9, 4, 1]],
+                k: [[6, 14, 22]], g: [[6, 2, 1], [11, 9, 0], [18, 9, 0], [26, 3, 1]], p: [[2, 6], [17, 10], [27, 8]], e: [27, 3], st: [2, 13],
+                b: [[1, 12, 5, 12, 0.40, 0, 13], [1, 3, 9, 3, 0.45, 0.3, 14], [13, 1, 13, 9, 0.40, 0.15, 14], [28, 4, 20, 4, 0.44, 0.6, 14], [28, 8, 22, 8, 0.42, 0.85, 13]]
+            },
+            {
+                n: 'The Grand Vizier’s Vault', t: "The ultimate trial. Saws erupt from every side as two Champions guard the final gate.",
+                c: ['#1a0b24', '#040208'], w: '#4a2c5e', d: '#21122e', tp: '#f6c75b',
+                s: [[0, 0, 30, 1], [0, 0, 1, 15], [29, 0, 1, 15], [0, 13, 5, 2], [7, 12, 2, 1, 1], [11, 11, 6, 4], [19, 12, 2, 1, 1], [23, 13, 6, 2], [3, 9, 4, 1], [8, 7, 3, 1, 1], [13, 6, 5, 1], [19, 7, 3, 1, 1], [23, 6, 6, 1]],
+                k: [[5, 14, 10], [17, 14, 22]], g: [[4, 7, 0], [14, 9, 0], [15, 4, 1], [25, 4, 1]], p: [[5, 8], [13, 10], [28, 5], [24, 12]], e: [27, 11], st: [2, 13],
+                b: [[1, 12, 6, 12, 0.44, 0, 14], [1, 8, 8, 8, 0.46, 0.35, 14], [15, 1, 15, 5, 0.42, 0.2, 14], [28, 5, 21, 5, 0.46, 0.55, 14], [28, 12, 21, 12, 0.44, 0.75, 14]]
             }
         ];
 
@@ -218,7 +288,7 @@
         const BC = { body: '#3b1f5a', legs: '#1b1030', hat: '#e0b030', sash: '#e0b030', blade: '#f0d070' };
         const KM = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'j', KeyW: 'j', Space: 'j', KeyZ: 'a', KeyX: 'a', KeyK: 'a', KeyJ: 'a' };
 
-        let L = 0, S = 'title', P, SO = [], GU = [], SP = [], PO = [], EX, PT = [], intro = 0, shake = 0, flash = 0, clock = 0, lvlT = 0;
+        let L = 0, S = 'title', P, SO = [], GU = [], SP = [], BL = [], PO = [], EX, PT = [], intro = 0, shake = 0, flash = 0, clock = 0, lvlT = 0;
         const inp = { l: 0, r: 0, jq: 0, aq: 0 };
         const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
         const rnd = (a, b) => a + Math.random() * (b - a);
@@ -238,6 +308,12 @@
             L = i; const d = LV[i];
             SO = d.s.map(r => ({ x: r[0] * TS, y: r[1] * TS, w: r[2] * TS, h: r[3] * TS, c: !!r[4], tm: 0, gone: false, rt: 0 }));
             SP = d.k.map(r => ({ x: r[0] * TS, y: r[1] * TS, w: (r[2] - r[0] + 1) * TS, h: TS }));
+            BL = (d.b || []).map(r => ({
+                x1: r[0] * TS + TS / 2, y1: r[1] * TS + TS / 2,
+                x2: r[2] * TS + TS / 2, y2: r[3] * TS + TS / 2,
+                spd: r[4] || 0.35, ph: r[5] || 0, r: r[6] || 14,
+                x: r[0] * TS + TS / 2, y: r[1] * TS + TS / 2, spk: 0
+            }));
             GU = d.g.map(r => ({ x: r[0] * TS, y: r[1] * TS, w: r[2] ? 28 : 20, h: r[2] ? 36 : 30, vx: 0, vy: 0, dir: -1, hp: r[2] ? 3 : 1, boss: !!r[2], cd: 1, atk: 0, struck: false, hit: 0, dead: false, fade: 1, an: 0, on: false }));
             PO = d.p.map(r => ({ x: r[0] * TS + TS / 2, y: r[1] * TS + TS / 2, got: false }));
             EX = { x: d.e[0] * TS, y: d.e[1] * TS, w: TS, h: TS * 2 };
@@ -378,6 +454,32 @@
             }
             for (const s of SP) if (hit({ x: P.x + 3, y: P.y + 6, w: PW - 6, h: PH - 6 }, s)) { die(); return; }
 
+            // spinning circular wall blades (emerge, travel, retract with brief wall dwell)
+            for (const b of BL) {
+                const raw = (clock * b.spd + b.ph) % 1;
+                // 0..0.14 dwell inside wall, 0.14..0.52 emerge, 0.52..0.62 hold extended, 0.62..1.0 retract
+                let u = 0;
+                if (raw < 0.14) u = 0;
+                else if (raw < 0.52) u = (raw - 0.14) / 0.38;
+                else if (raw < 0.62) u = 1;
+                else u = 1 - (raw - 0.62) / 0.38;
+                const ease = u * u * (3 - 2 * u);
+                b.x = b.x1 + (b.x2 - b.x1) * ease;
+                b.y = b.y1 + (b.y2 - b.y1) * ease;
+                b.warn = raw >= 0.04 && raw < 0.16;
+                b.spk -= dt;
+                if (ease > 0.03 && ease < 0.25 && b.spk <= 0) {
+                    b.spk = 0.09;
+                    PT.push({ x: b.x1, y: b.y1, vx: rnd(-90, 90), vy: rnd(-110, 40), life: rnd(0.2, 0.45), c: '#ffcf6b' });
+                }
+                // Circle vs forgiving player hitbox
+                const rx = Math.max(P.x + 2, Math.min(b.x, P.x + PW - 2));
+                const ry = Math.max(P.y + 3, Math.min(b.y, P.y + PH - 2));
+                if (Math.hypot(b.x - rx, b.y - ry) < b.r - 3) {
+                    hurt(1, b.x);
+                }
+            }
+
             for (const q of GU) gu(q, dt);
 
             if (GU.every(q => q.dead) && hit(P, EX)) {
@@ -451,7 +553,7 @@
             const gr = g.createLinearGradient(0, 0, 0, CH);
             gr.addColorStop(0, d.c[0]); gr.addColorStop(1, d.c[1]);
             g.fillStyle = gr; g.fillRect(-20, -20, CW + 40, CH + 40);
-            if (L === 4 || L === 7 || L === 9) {
+            if (L === 4 || L === 7 || L === 9 || L === 14 || L === 18 || L === 19) {
                 g.fillStyle = '#fff';
                 for (let i = 0; i < 40; i++) { g.globalAlpha = .35 + .35 * Math.sin(clock * 2 + i); g.fillRect((i * 137) % CW, (i * 71) % 220, 2, 2); }
                 g.globalAlpha = 1;
@@ -464,6 +566,49 @@
             g.fillStyle = '#d8d8e0';
             for (const s of SP) for (let x = s.x; x < s.x + s.w; x += TS / 2) {
                 g.beginPath(); g.moveTo(x, s.y + s.h); g.lineTo(x + TS / 4, s.y + 4); g.lineTo(x + TS / 2, s.y + s.h); g.fill();
+            }
+
+            // circular wall saw tracks & spinning blades
+            for (const b of BL) {
+                // Track groove
+                g.save();
+                g.strokeStyle = 'rgba(0,0,0,0.45)';
+                g.lineWidth = 6;
+                g.lineCap = 'round';
+                g.beginPath(); g.moveTo(b.x1, b.y1); g.lineTo(b.x2, b.y2); g.stroke();
+                // Wall housing slot
+                g.fillStyle = '#18121f';
+                g.beginPath(); g.arc(b.x1, b.y1, 9, 0, Math.PI * 2); g.fill();
+                if (b.warn) {
+                    g.fillStyle = 'rgba(255,75,75,' + (0.4 + 0.5 * Math.abs(Math.sin(clock * 20))) + ')';
+                    g.beginPath(); g.arc(b.x1, b.y1, 13, 0, Math.PI * 2); g.fill();
+                }
+                // Spinning toothed circular saw
+                g.translate(b.x, b.y);
+                g.rotate(clock * 14);
+                const teeth = 10, outer = b.r + 3, inner = b.r - 3;
+                g.fillStyle = '#cfd8e3';
+                g.beginPath();
+                for (let i = 0; i < teeth; i++) {
+                    const a0 = (i / teeth) * Math.PI * 2;
+                    const a1 = ((i + 0.45) / teeth) * Math.PI * 2;
+                    const a2 = ((i + 0.85) / teeth) * Math.PI * 2;
+                    if (i === 0) g.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+                    else g.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+                    g.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+                    g.lineTo(Math.cos(a2) * inner, Math.sin(a2) * inner);
+                }
+                g.closePath();
+                g.fill();
+                g.strokeStyle = '#6c7a8c';
+                g.lineWidth = 1.5;
+                g.stroke();
+                // Center crimson axle
+                g.fillStyle = '#3b1c24';
+                g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#ff4f64';
+                g.beginPath(); g.arc(0, 0, 3, 0, Math.PI * 2); g.fill();
+                g.restore();
             }
 
             // exit gate
@@ -542,7 +687,7 @@
 
         load(0);
         S = 'title';
-        ov('PRINCE OF THE SANDS', "Ten palace levels of running, leaping, crumbling bridges, and brutal boss fights. Reclaim the Sultan’s Sapphire before the sands claim you. Keys: arrows or A/D to move, Space or W to jump, X or K to strike, R to restart the level. On a phone, use the on-screen controls.", 'Begin');
+        ov('PRINCE OF THE SANDS', "Twenty palace levels of running, leaping, crumbling bridges, spinning wall blades, and brutal boss fights. Reclaim the Sultan’s Sapphire before the sands claim you. Keys: arrows or A/D to move, Space or W to jump, X or K to strike, R to restart the level. On a phone, use the on-screen controls.", 'Begin');
 
         function initPrinceLevels() {
             if (!window.SandsLevels) return;
