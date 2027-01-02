@@ -1,0 +1,167 @@
+/* Sands Arcade — Home Portal & App Launch Splash (does NOT alter page scrolling) */
+#sa-site-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+    background:
+        radial-gradient(circle at 50% 42%, rgba(233, 185, 73, 0.18) 0%, rgba(78, 35, 72, 0.18) 36%, rgba(10, 9, 13, 0.99) 74%),
+        #0a090d;
+    color: #f2ead8;
+    font-family: Georgia, "Times New Roman", serif;
+    text-align: center;
+    overflow: hidden;
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    touch-action: manipulation;
+}
+
+#sa-site-splash.sa-hide {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
+}
+
+#sa-site-splash::before {
+    content: "";
+    position: absolute;
+    inset: -30%;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(233, 185, 73, 0.06) 45deg, transparent 90deg, transparent 180deg, rgba(233, 185, 73, 0.06) 225deg, transparent 270deg);
+    animation: saSiteSweep 14s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes saSiteSweep {
+    to { transform: rotate(360deg); }
+}
+
+.sa-ss-emblem {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    display: grid;
+    place-items: center;
+    transition: transform 0.18s ease-out;
+    will-change: transform;
+}
+
+.sa-ss-emblem svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 0 24px rgba(233, 185, 73, 0.45));
+}
+
+.sa-ss-ring {
+    transform-origin: 60px 60px;
+    animation: saSiteSpin 9s linear infinite;
+}
+
+.sa-ss-outer {
+    stroke-dasharray: 290;
+    stroke-dashoffset: 290;
+    animation: saSiteDraw 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sa-ss-core {
+    transform-origin: 60px 60px;
+    animation: saSitePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes saSiteSpin { to { transform: rotate(360deg); } }
+@keyframes saSiteDraw { to { stroke-dashoffset: 0; } }
+@keyframes saSitePulse {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.12); opacity: 1; }
+}
+
+.sa-ss-brand {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: #e9b949;
+}
+
+.sa-ss-title {
+    margin: -6px 0 0;
+    font-size: clamp(26px, 5vw, 44px);
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    color: #fff6e0;
+}
+
+.sa-ss-bar-wrap {
+    width: min(280px, 78vw);
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(242, 234, 216, 0.14);
+    overflow: hidden;
+}
+
+.sa-ss-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c9922c, #f6c75b, #ffe7a8);
+    box-shadow: 0 0 12px rgba(246, 199, 91, 0.65);
+    transition: width 0.22s ease-out;
+}
+
+.sa-ss-status {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #b8a890;
+    min-height: 16px;
+}
+
+.sa-ss-cta {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.sa-ss-cta.show {
+    display: flex;
+    animation: saSiteUp 0.35s ease forwards;
+}
+
+@keyframes saSiteUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sa-ss-btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 26px;
+    background: linear-gradient(135deg, #f6c75b, #e09c2b);
+    color: #161006;
+    font: 700 13px ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 26px rgba(246, 199, 91, 0.35);
+}
+
+.sa-ss-skip {
+    background: transparent;
+    border: 0;
+    color: #9a9082;
+    font: 12px ui-sans-serif, system-ui, sans-serif;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    #sa-site-splash { gap: 10px; }
+    .sa-ss-emblem { width: 86px; height: 86px; }
+}
