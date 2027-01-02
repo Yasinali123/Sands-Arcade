@@ -634,3 +634,190 @@ body.sa-swap-pad.sa-flappy #pad {
     color: #f6e7c6;
     border: 1px solid rgba(233, 185, 73, 0.55);
 }
+
+/* ---- Interactive Professional Loading Logo Splash Screen ---- */
+#sa-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: max(20px, var(--sa-safe-t)) max(20px, var(--sa-safe-r)) max(20px, var(--sa-safe-b)) max(20px, var(--sa-safe-l));
+    background:
+        radial-gradient(circle at 50% 42%, rgba(233, 185, 73, 0.16) 0%, rgba(78, 35, 72, 0.18) 36%, rgba(10, 9, 13, 0.98) 72%),
+        #0a090d;
+    color: #f3e6c8;
+    font-family: Georgia, "Times New Roman", serif;
+    text-align: center;
+    overflow: hidden;
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    touch-action: manipulation;
+}
+
+#sa-splash.sa-splash-hide {
+    opacity: 0;
+    transform: scale(1.045);
+    pointer-events: none;
+}
+
+#sa-splash::before {
+    content: "";
+    position: absolute;
+    inset: -30%;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(233, 185, 73, 0.05) 45deg, transparent 90deg, transparent 180deg, rgba(233, 185, 73, 0.05) 225deg, transparent 270deg);
+    animation: saSplashSweep 14s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes saSplashSweep {
+    to { transform: rotate(360deg); }
+}
+
+.sa-splash-emblem {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    display: grid;
+    place-items: center;
+    transition: transform 0.18s ease-out;
+    will-change: transform;
+    cursor: pointer;
+}
+
+.sa-splash-emblem svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 0 22px rgba(233, 185, 73, 0.42));
+}
+
+.sa-splash-ring {
+    transform-origin: 60px 60px;
+    animation: saSpinSlow 9s linear infinite;
+}
+
+.sa-splash-outer {
+    stroke-dasharray: 290;
+    stroke-dashoffset: 290;
+    animation: saDrawLogo 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sa-splash-core {
+    transform-origin: 60px 60px;
+    animation: saCorePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes saSpinSlow {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes saDrawLogo {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes saCorePulse {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.12); opacity: 1; }
+}
+
+.sa-splash-brand {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: #e9b949;
+    opacity: 0.92;
+}
+
+.sa-splash-title {
+    margin: -6px 0 0;
+    font-size: clamp(24px, 5vw, 38px);
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    color: #fff6e0;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+
+.sa-splash-bar-wrap {
+    width: min(280px, 78vw);
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(242, 234, 216, 0.14);
+    overflow: hidden;
+    position: relative;
+}
+
+.sa-splash-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c9922c, #f6c75b, #ffe7a8);
+    box-shadow: 0 0 12px rgba(246, 199, 91, 0.6);
+    transition: width 0.2s ease-out;
+}
+
+.sa-splash-status {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #b8a890;
+    min-height: 16px;
+}
+
+.sa-splash-cta {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.sa-splash-cta.show {
+    display: flex;
+    animation: saFadeUp 0.35s ease forwards;
+}
+
+@keyframes saFadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sa-splash-btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 26px;
+    background: linear-gradient(135deg, #f6c75b, #e09c2b);
+    color: #161006;
+    font: 700 13px ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 26px rgba(246, 199, 91, 0.35);
+}
+
+.sa-splash-btn:active {
+    transform: scale(0.96);
+}
+
+.sa-splash-skip {
+    background: transparent;
+    border: 0;
+    color: #9a9082;
+    font: 12px ui-sans-serif, system-ui, sans-serif;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    #sa-splash {
+        gap: 10px;
+    }
+    .sa-splash-emblem {
+        width: 84px;
+        height: 84px;
+    }
+}

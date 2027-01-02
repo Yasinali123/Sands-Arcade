@@ -312,9 +312,119 @@
         document.body.appendChild(bar);
     }
 
+    async function enterLandscapeAndFullscreen() {
+        try {
+            if (!document.fullscreenElement) {
+                const el = document.documentElement;
+                if (el.requestFullscreen) await el.requestFullscreen();
+                else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+            }
+        } catch {
+            // Fullscreen may be blocked outside user gesture or in some webviews
+        }
+        try {
+            if (screen.orientation && screen.orientation.lock) {
+                await screen.orientation.lock('landscape');
+            }
+        } catch {
+            // Orientation lock unsupported on iOS/desktop
+        }
+    }
+
+    function mountSplash() {
+        if (document.getElementById('sa-splash')) return;
+        const splash = document.createElement('div');
+        splash.id = 'sa-splash';
+        const gameTitle = (document.title || 'Sands Arcade').replace(/\s*[-—].*$/, '');
+
+        splash.innerHTML = `
+            <div class="sa-splash-emblem" id="saEmblem" aria-hidden="true">
+                <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <circle class="sa-splash-ring" cx="60" cy="60" r="54" fill="none" stroke="rgba(233,185,73,0.35)" stroke-width="1.5" stroke-dasharray="10 8" />
+                    <path class="sa-splash-outer" d="M60 12 L108 60 L60 108 L12 60 Z" fill="rgba(18,14,26,0.8)" stroke="#f6c75b" stroke-width="4" stroke-linejoin="round" />
+                    <path class="sa-splash-core" d="M60 32 L82 60 L60 88 L38 60 Z" fill="#f6c75b" />
+                    <path d="M60 40 L73 60 L60 80 L47 60 Z" fill="#fff3c9" opacity="0.55" />
+                </svg>
+            </div>
+            <div class="sa-splash-brand">Sands Arcade</div>
+            <h2 class="sa-splash-title">${gameTitle}</h2>
+            <div class="sa-splash-bar-wrap"><div class="sa-splash-bar" id="saSplashBar"></div></div>
+            <div class="sa-splash-status" id="saSplashStatus">Initializing…</div>
+            <div class="sa-splash-cta" id="saSplashCta">
+                <button type="button" class="sa-splash-btn" id="saLaunchLand">↻ Play in Landscape</button>
+                <button type="button" class="sa-splash-skip" id="saSkipLand">Continue in current view</button>
+            </div>
+        `;
+        document.body.appendChild(splash);
+
+        const emblem = splash.querySelector('#saEmblem');
+        const bar = splash.querySelector('#saSplashBar');
+        const status = splash.querySelector('#saSplashStatus');
+        const cta = splash.querySelector('#saSplashCta');
+
+        // Interactive parallax tilt on pointer/touch move
+        splash.addEventListener('pointermove', e => {
+            const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+            const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+            emblem.style.transform = `perspective(500px) rotateY(${nx * 16}deg) rotateX(${-ny * 16}deg)`;
+        });
+
+        let dismissed = false;
+        function dismiss() {
+            if (dismissed) return;
+            dismissed = true;
+            splash.classList.add('sa-splash-hide');
+            setTimeout(() => splash.remove(), 600);
+        }
+
+        // Smooth staged progress bar
+        const stages = [
+            { p: 28, msg: 'Loading Palace Assets…' },
+            { p: 62, msg: 'Preparing Controls & Audio…' },
+            { p: 88, msg: 'Optimizing Landscape View…' },
+            { p: 100, msg: 'Ready!' }
+        ];
+        let step = 0;
+        const timer = setInterval(() => {
+            if (step >= stages.length) {
+                clearInterval(timer);
+                // Best-effort auto landscape (works natively in APK & Android browsers when allowed)
+                enterLandscapeAndFullscreen();
+                const isMobilePortrait = window.innerHeight > window.innerWidth && window.innerWidth <= 860 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+                if (isMobilePortrait) {
+                    status.textContent = 'Rotate device for best experience';
+                    cta.classList.add('show');
+                } else {
+                    setTimeout(dismiss, 260);
+                }
+                return;
+            }
+            bar.style.width = stages[step].p + '%';
+            status.textContent = stages[step].msg;
+            step++;
+        }, 300);
+
+        splash.querySelector('#saLaunchLand').addEventListener('click', async () => {
+            await enterLandscapeAndFullscreen();
+            dismiss();
+        });
+        splash.querySelector('#saSkipLand').addEventListener('click', dismiss);
+
+        // If user physically rotates into landscape while prompt is shown, enter immediately
+        window.addEventListener('resize', () => {
+            if (cta.classList.contains('show') && window.innerWidth > window.innerHeight) {
+                dismiss();
+            }
+        });
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', mountTools);
+        document.addEventListener('DOMContentLoaded', () => {
+            mountSplash();
+            mountTools();
+        });
     } else {
+        mountSplash();
         mountTools();
     }
 })();
